@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTR7 Admin Panel</title>
+    <style>
+        body { background: #0f172a; color: #f8fafc; font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .admin-card { background: #1e293b; padding: 30px; border-radius: 12px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        h2 { margin-top: 0; color: #38bdf8; text-align: center; }
+        input, textarea { width: 100%; padding: 10px; margin: 8px 0 16px 0; background: #0f172a; border: 1px solid #334155; color: white; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #38bdf8; border: none; color: #0f172a; font-weight: bold; border-radius: 6px; cursor: pointer; }
+        button:hover { background: #0ea5e9; }
+        .error-page { text-align: center; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+    <!-- KONTROL KEAMANAN & JEBAKAN ERROR PALSU -->
+    <div id="auth-check" class="error-page" style="display:none;">
+        <h1 style="font-size: 80px; margin: 0; color: #ef4444;">404</h1>
+        <h2>Page Not Found</h2>
+        <p style="color: #94a3b8;">The page you are looking for does not exist or has been removed.</p>
+    </div>
+
+    <!-- DASHBOARD ADMIN (Hanya muncul jika ?key=HTR7AdminMaster) -->
+    <div id="admin-panel" class="admin-card" style="display:none;">
+        <h2>HTR7 Admin Panel</h2>
+        <form id="song-form">
+            <label>Judul Lagu:</label>
+            <input type="text" id="title" required placeholder="Contoh: Judul Lagu">
+            
+            <label>Link Audio (MP3):</label>
+            <input type="text" id="src" required placeholder="https://...">
+            
+            <label>Link Cover / Gambar:</label>
+            <input type="text" id="cover" required placeholder="https://...">
+
+            <label>Lirik (Opsional):</label>
+            <textarea id="lyrics" rows="3" placeholder="Masukkan lirik di sini..."></textarea>
+            
+            <button type="submit">Simpan & Update Playlist</button>
+        </form>
+        <p id="status" style="text-align: center; margin-top: 10px; font-size: 14px;"></p>
+    </div>
+
+    <script>
+        // KUNCI RAHASIA ADMIN (Bisa lu ubah sesuka hati di sini)
+        const SECRET_KEY = "HTR7AdminMaster"; 
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const userKey = urlParams.get('key');
+
+        if (userKey === SECRET_KEY) {
+            // Jika kunci benar, tampilkan panel admin
+            document.getElementById('admin-panel').style.display = 'block';
+        } else {
+            // Jika kunci salah / tidak ada, tampilkan jebakan error 404 palsu!
+            document.getElementById('auth-check').style.display = 'block';
+        }
+
+        // Script untuk Kirim Data Lagu Baru ke Backend API Vercel
+        document.getElementById('song-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const statusText = document.getElementById('status');
+            statusText.innerText = "Sedang menyimpan...";
+
+            const newSong = {
+                title: document.getElementById('title').value,
+                src: document.getElementById('src').value,
+                cover: document.getElementById('cover').value,
+                lyrics: document.getElementById('lyrics').value
+            };
+
+            try {
+                // Ambil playlist lama dulu
+                const resGet = await fetch('/api/playlist');
+                const currentData = await resGet.json();
+                
+                // Pastikan formatnya array, lalu masukkan lagu baru
+                let songList = Array.isArray(currentData) ? currentData : (currentData.songs || []);
+                songList.push(newSong);
+
+                // Kirim balik ke API backend
+                const resPost = await fetch('/api/playlist', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ songs: songList })
+                });
+
+                if (resPost.ok) {
+                    statusText.style.color = "#34d399";
+                    statusText.innerText = "Lagu berhasil ditambahkan!";
+                    document.getElementById('song-form').reset();
+                } else {
+                    throw new Error();
+                }
+            } catch (err) {
+                statusText.style.color = "#ef4444";
+                statusText.innerText = "Gagal menyimpan data!";
+            }
+        });
+    </script>
+</body>
+  </html>
+  
