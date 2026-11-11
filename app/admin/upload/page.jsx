@@ -1,5 +1,4 @@
 'use client'
-
 import { useState } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 
@@ -7,131 +6,109 @@ export default function AdminUploadPage() {
   const [title, setTitle] = useState('')
   const [artist, setArtist] = useState('')
   const [audioFile, setAudioFile] = useState(null)
-  const [coverFile, setCoverFile] = useState(null)
-  const [uploading, setUploading] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
 
   const handleUpload = async (e) => {
     e.preventDefault()
-    if (!audioFile || !coverFile || !title || !artist) {
-      setMessage('Semua field dan file wajib diisi!')
+    if (!audioFile || !title) {
+      setMessage('Judul dan file audio wajib diisi ya, bro!')
       return
     }
 
     try {
-      setUploading(true)
-      setMessage('Sedang mengunggah file...')
+      setLoading(true)
+      setMessage('Sedang mengunggah lagu...')
 
-      // 1. Upload File Audio ke Supabase Storage (bucket: audio-files)
-      const audioFileName = `${Date.now()}-${audioFile.name}`
-      const { error: audioError } = await supabase.storage
+      // 1. Upload file audio ke Supabase Storage bucket 'audio-files'
+      const fileName = `${Date.now()}-${audioFile.name}`
+      const { data: storageData, error: storageError } = await supabase.storage
         .from('audio-files')
-        .upload(`audio/${audioFileName}`, audioFile)
+        .upload(fileName, audioFile)
 
-      if (audioError) throw audioError
+      if (storageError) throw storageError
 
-      const { data: audioPublicUrl } = supabase.storage
+      // 2. Ambil Public URL dari file yang di-upload
+      const { data: publicUrlData } = supabase.storage
         .from('audio-files')
-        .getPublicUrl(`audio/${audioFileName}`)
+        .getPublicUrl(fileName)
 
-      // 2. Upload File Cover ke Supabase Storage
-      const coverFileName = `${Date.now()}-${coverFile.name}`
-      const { error: coverError } = await supabase.storage
-        .from('audio-files')
-        .upload(`covers/${coverFileName}`, coverFile)
+      const audioUrl = publicUrlData.publicUrl
 
-      if (coverError) throw coverError
-
-      const { data: coverPublicUrl } = supabase.storage
-        .from('audio-files')
-        .getPublicUrl(`covers/${coverFileName}`)
-
-      // 3. Simpan metadata ke Tabel Database 'songs'
-      const { error: dbError } = await supabase.from('songs').insert([
-        {
-          title,
-          artist,
-          audio_url: audioPublicUrl.publicUrl,
-          cover_url: coverPublicUrl.publicUrl,
-        },
-      ])
+      // 3. Simpan data lagu ke tabel database 'songs'
+      const { error: dbError } = await supabase
+        .from('songs')
+        .insert([{ title, artist, audio_url: audioUrl }])
 
       if (dbError) throw dbError
 
-      setMessage('Berhasil! Lagu baru sukses di-upload.')
+      setMessage('Mantap! Lagu berhasil di-upload dan disimpan.')
       setTitle('')
       setArtist('')
       setAudioFile(null)
-      setCoverFile(null)
     } catch (error) {
       console.error(error)
-      setMessage('Gagal mengunggah: ' + error.message)
+      setMessage('Gagal upload: ' + error.message)
     } finally {
-      setUploading(false)
+      setLoading(false)
     }
   }
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white flex justify-center items-center p-4">
-      <form onSubmit={handleUpload} className="bg-gray-800 p-6 rounded-xl w-full max-w-md space-y-4 shadow-lg">
-        <h1 className="text-xl font-bold text-center">Admin Upload Lagu</h1>
+    <main className="min-h-screen bg-neutral-950 text-white p-6 md:p-12 flex items-center justify-center">
+      <div className="w-full max-w-md bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl">
+        <h1 className="text-2xl font-bold text-emerald-400 mb-6">Upload Lagu Baru</h1>
 
-        {message && <p className="text-sm text-center p-2 bg-gray-700 rounded">{message}</p>}
+        {message && (
+          <div className="mb-4 p-3 bg-neutral-800 text-sm rounded-xl border border-neutral-700">
+            {message}
+          </div>
+        )}
 
-        <div>
-          <label className="block text-sm mb-1">Judul Lagu</label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full p-2 rounded bg-gray-700 border border-gray-600 focus:outline-none"
-            placeholder="Contoh: Lagu Baruku"
-            required
-          />
-        </div>
+        <form onSubmit={handleUpload} className="space-y-4">
+          <div>
+            <label className="block text-sm text-neutral-400 mb-1">Judul Lagu</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500"
+              placeholder="Contoh: Lagu Semangat"
+              required
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm mb-1">Nama Artis</label>
-          <input
-            type="text"
-            value={artist}
-            onChange={(e) => setArtist(e.target.value)}
-            className="w-full p-2 rounded bg-gray-700 border border-gray-600 focus:outline-none"
-            placeholder="Contoh: Hitorikko"
-            required
-          />
-        </div>
+          <div>
+            <label className="block text-sm text-neutral-400 mb-1">Nama Artist / Penyanyi</label>
+            <input
+              type="text"
+              value={artist}
+              onChange={(e) => setArtist(e.target.value)}
+              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500"
+              placeholder="Contoh: Hito"
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm mb-1">File Audio (.mp3)</label>
-          <input
-            type="file"
-            accept="audio/mp3,audio/*"
-            onChange={(e) => setAudioFile(e.target.files[0])}
-            className="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white"
-            required
-          />
-        </div>
+          <div>
+            <label className="block text-sm text-neutral-400 mb-1">File Audio (MP3)</label>
+            <input
+              type="file"
+              accept="audio/*"
+              onChange={(e) => setAudioFile(e.target.files[0])}
+              className="w-full text-sm text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-emerald-500 file:text-neutral-950 hover:file:bg-emerald-400"
+              required
+            />
+          </div>
 
-        <div>
-          <label className="block text-sm mb-1">File Cover (Gambar)</label>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => setCoverFile(e.target.files[0])}
-            className="w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-sm file:font-semibold file:bg-blue-600 file:text-white"
-            required
-          />
-        </div>
-
-        <button
-          type="submit"
-          disabled={uploading}
-          className="w-full py-2 bg-green-600 hover:bg-green-700 font-semibold rounded transition disabled:opacity-50"
-        >
-          {uploading ? 'Mengunggah...' : 'Upload Lagu'}
-        </button>
-      </form>
-    </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-neutral-950 font-bold rounded-xl transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50 mt-4"
+          >
+            {loading ? 'Sedang Proses...' : 'Upload Sekarang'}
+          </button>
+        </form>
+      </div>
+    </main>
   )
 }
