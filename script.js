@@ -399,14 +399,14 @@ function playSong() {
     audio.play().then(() => {
         isPlaying = true;
         if (playSvg) playSvg.classList.add("hidden");
-        if (pauseSvg) pauseSvg.classList.remove("hidden");
+        if (pauseSvg) playSvg.classList.remove("hidden");
         if (vinylRecord) {
             vinylRecord.classList.remove("vinyl-paused");
             vinylRecord.classList.add("vinyl-spinning");
         }
-        updateVisualizer();
+        updateVisualizer(); // <-- Pastikan baris ini ada di dalam playSong!
     }).catch(e => {
-        console.log("Autoplay blocked/error:", e);
+        console.log("Autoplay error:", e);
     });
 }
 
