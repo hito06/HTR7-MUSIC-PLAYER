@@ -1,7 +1,7 @@
 // ==========================================
 // KONFIGURASI SUPABASE
 // ==========================================
-const SUPABASE_URL = 'https://rzjpxkwgurosixzqoeeo.supabase.co/rest/v1/';
+const SUPABASE_URL = 'https://rzjpxkwgurosixzqoeeo.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_xsnn2UAor9EujPp2jYAOIg_Fz3jVsTb';
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
