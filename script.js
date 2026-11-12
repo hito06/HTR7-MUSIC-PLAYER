@@ -31,14 +31,15 @@ audio.crossOrigin = "anonymous";
 let audioCtx, sourceNode, analyser, gainNode, bassFilter, midFilter, trebleFilter;
 let animationId;
 
-// Visualizer Bars Generator (24 bar rapat & melebar)
+// Visualizer Spektrum Warna-Warni & Rapet (32 Bar)
 const vizContainer = document.getElementById("visualizer");
 if (vizContainer) vizContainer.innerHTML = "";
-const numBars = 24;
+const numBars = 32; // Dibuat banyak dan rapat
 const bars = [];
 for (let i = 0; i < numBars; i++) {
     const bar = document.createElement("div");
-    bar.className = "w-1 bg-violet-500 rounded-t h-2 transition-all duration-75";
+    const colorClass = `viz-bar-${i % 12}`;
+    bar.className = `flex-1 ${colorClass} rounded-t-sm h-2 transition-all duration-75`;
     if (vizContainer) vizContainer.appendChild(bar);
     bars.push(bar);
 }
