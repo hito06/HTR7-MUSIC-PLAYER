@@ -397,19 +397,34 @@ if (prevBtn) {
     });
 }
 
-if (shuffleBtn) {
-    shuffleBtn.addEventListener("click", () => {
-        isShuffle = !isShuffle;
-        if (isShuffle) {
-            shuffleOffSvg.classList.add("hidden");
-            shuffleOnSvg.classList.remove("hidden");
-            showToast("Shuffle Aktif");
+// --- LOGIKA REPEAT (3 Siklus dengan Ikon Beda) ---
+if (repeatBtn) {
+    repeatBtn.addEventListener("click", () => {
+        repeatMode = (repeatMode + 1) % 3;
+        
+        if (repeatMode === 1) {
+            // Siklus 1: Ulangi Semua (Panah Putih Tanpa Angka 1)
+            repeatOffSvg.classList.add("hidden");
+            repeatOnSvg.classList.remove("hidden");
+            // Hapus teks angka 1 jika sedang di mode Ulangi Semua
+            const textEl = repeatOnSvg.querySelector("text");
+            if (textEl) textEl.style.display = "none";
+            showToast("Ulangi Semua Lagu");
+        } else if (repeatMode === 2) {
+            // Siklus 2: Ulangi 1 Lagu (Panah Putih + Muncul Angka 1)
+            repeatOffSvg.classList.add("hidden");
+            repeatOnSvg.classList.remove("hidden");
+            const textEl = repeatOnSvg.querySelector("text");
+            if (textEl) textEl.style.display = "block";
+            showToast("Ulangi Satu Lagu Aktif");
         } else {
-            shuffleOffSvg.classList.remove("hidden");
-            shuffleOnSvg.classList.add("hidden");
-            showToast("Shuffle Mati");
+            // Siklus 0: Repeat Mati (Kembali Abu-abu)
+            repeatOffSvg.classList.remove("hidden");
+            repeatOnSvg.classList.add("hidden");
+            showToast("Repeat Mati");
         }
     });
+}
 }
 
 if (repeatBtn) {
