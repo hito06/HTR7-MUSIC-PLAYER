@@ -499,4 +499,23 @@ document.getElementById("uploadSongBtn").addEventListener("click", async () => {
         if (!uploadRes.ok) throw new Error("Gagal upload Supabase");
 
         const audioUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${fileName}`;
-        let coverUrl = coverFileInput.files.length > 0 ? URL.createObjectURL(co
+        let coverUrl = coverFileInput.files.length > 0 ? URL.createObjectURL(coverFileInput.files[0]) : "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80";
+        let lrcText = lrcFileInput.files.length > 0 ? await lrcFileInput.files[0].text() : "";
+
+        playlist.push({
+            id: Date.now(), title, artist, url: audioUrl, cover: coverUrl,
+            lyrics: lrcText, likes: 0, commentsCount: 0, isLiked: false, comments: []
+        });
+
+        renderPlaylist();
+        if (playlist.length === 1) loadSong(0);
+        adminModal.classList.add("hidden");
+        showToast("Upload Sukses!");
+    } catch (err) {
+        alert("Error: " + err.message);
+    }
+});
+
+fetchSupabaseSongs().then(() => {
+    if (playlist.length > 0) loadSong(0);
+});
