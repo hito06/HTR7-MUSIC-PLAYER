@@ -17,16 +17,8 @@ async function sendToTelegram(message) {
     }
 }
 
-// Inisialisasi default dengan 0 like & kosong
-let playlist = JSON.parse(localStorage.getItem("htr7_playlist")) || [
-    {
-        id: 1, title: "HTR7 Anthem", artist: "Master Hitorikko",
-        url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-        cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
-        lyrics: "[00:00.00] HTR7 Anthem - Intro\n[00:10.00] Selamat datang di HTR7 Music",
-        likes: 0, commentsCount: 0, isLiked: false
-    }
-];
+// Playlist otomatis narik lagu tester dari bucket Supabase atau localStorage
+let playlist = JSON.parse(localStorage.getItem("htr7_playlist")) || [];
 
 let currentIndex = 0, isPlaying = false, isShuffle = false, repeatMode = 0;
 const audio = new Audio();
@@ -43,6 +35,43 @@ document.getElementById("headerTitleArea").addEventListener("click", () => {
     }
     setTimeout(() => { clickCount = 0; }, 3000);
 });
+
+// Fungsi fetch otomatis daftar file lagu yang ada di Supabase Bucket Anda
+async function fetchSupabaseSongs() {
+    try {
+        const res = await fetch(`${SUPABASE_URL}/storage/v1/object/list/${BUCKET_NAME}`, {
+            method: 'POST',
+            headers: {
+                'Authorization': `Bearer ${SUPABASE_ANON}`,
+                'apikey': SUPABASE_ANON,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ prefix: "", limit: 100, offset: 0 })
+        });
+        if (res.ok) {
+            const files = await res.json();
+            const cloudSongs = files.filter(f => f.name && f.name.endsWith('.mp3')).map(f => {
+                const cleanName = f.name.split('_').slice(1).join('_').replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
+                return {
+                    id: f.id || f.name,
+                    title: cleanName || f.name,
+                    artist: "HTR7 Artist",
+                    url: `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${f.name}`,
+                    cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
+                    lyrics: "[00:00.00] Lagu dari Supabase Bucket",
+                    likes: 0, commentsCount: 0, isLiked: false
+                };
+            });
+            if (cloudSongs.length > 0 && playlist.length === 0) {
+                playlist = cloudSongs;
+                renderPlaylist();
+                loadSong(0);
+            }
+        }
+    } catch (err) {
+        console.log("Fetch cloud error:", err);
+    }
+}
 
 function initAudioContext() {
     if (audioCtx) return;
@@ -69,9 +98,7 @@ const playIcon = document.getElementById("playIcon");
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
 const shuffleBtn = document.getElementById("shuffleBtn");
-const shuffleIndicator = document.getElementById("shuffleIndicator");
 const repeatBtn = document.getElementById("repeatBtn");
-const repeatIndicator = document.getElementById("repeatIndicator");
 const progressBar = document.getElementById("progressBar");
 const currentTimeEl = document.getElementById("currentTime");
 const durationTimeEl = document.getElementById("durationTime");
@@ -111,7 +138,7 @@ const profileInput = document.getElementById("profileInput");
 const profileAvatarImg = document.getElementById("profileAvatarImg");
 const profileAvatarPlaceholder = document.getElementById("profileAvatarPlaceholder");
 
-// Auto-detect Judul & Artis dari Nama File MP3
+// Auto-detect Judul & Artis dari File MP3 yang dipilih
 const adminAudioFile = document.getElementById("adminAudioFile");
 adminAudioFile.addEventListener("change", (e) => {
     const file = e.target.files[0];
@@ -152,6 +179,12 @@ profileInput.addEventListener("change", (e) => {
 function renderPlaylist() {
     playlistContainer.innerHTML = "";
     playlistCount.textContent = `${playlist.length} Lagu`;
+    
+    if (playlist.length === 0) {
+        playlistContainer.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">Belum ada lagu. Upload via Panel Admin.</p>';
+        return;
+    }
+
     playlist.forEach((song, index) => {
         const isCurrent = index === currentIndex;
         const item = document.createElement("div");
@@ -190,25 +223,24 @@ function renderAdminSongList() {
     });
 }
 
-// Lagu default sekarang bisa dihapus bebas jika sudah ada lagu lain
 window.deleteSong = function(index) {
     if (confirm(`Hapus "${playlist[index].title}"?`)) {
         playlist.splice(index, 1);
-        if (playlist.length === 0) {
-            playlist.push({
-                id: Date.now(), title: "Belum Ada Lagu", artist: "Upload via Admin",
-                url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-                cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
-                lyrics: "Silakan upload lagu baru.", likes: 0, commentsCount: 0, isLiked: false
-            });
+        if (playlist.length > 0) {
+            currentIndex = 0;
+            loadSong(currentIndex);
+        } else {
+            currentTitle.textContent = "Tidak Ada Lagu";
+            currentArtist.textContent = "-";
+            audio.src = "";
+            pauseSong();
         }
-        currentIndex = 0;
-        loadSong(currentIndex);
         renderPlaylist();
     }
 };
 
 function loadSong(index) {
+    if (playlist.length === 0) return;
     currentIndex = index;
     const song = playlist[currentIndex];
     audio.src = song.url;
@@ -245,6 +277,7 @@ function parseLyrics(lrcString) {
 }
 
 function playSong() {
+    if (playlist.length === 0) return;
     initAudioContext();
     if (audioCtx.state === 'suspended') audioCtx.resume();
     audio.play();
@@ -265,6 +298,7 @@ function pauseSong() {
 playBtn.addEventListener("click", () => { isPlaying ? pauseSong() : playSong(); });
 
 nextBtn.addEventListener("click", () => {
+    if (playlist.length === 0) return;
     if (isShuffle) {
         currentIndex = Math.floor(Math.random() * playlist.length);
     } else {
@@ -275,40 +309,33 @@ nextBtn.addEventListener("click", () => {
 });
 
 prevBtn.addEventListener("click", () => {
+    if (playlist.length === 0) return;
     currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
     loadSong(currentIndex);
     playSong();
 });
 
-// Tombol Shuffle Stabil
+// Tombol Shuffle (Menyala putih terang jika ON, mati jika OFF)
 shuffleBtn.addEventListener("click", () => {
     isShuffle = !isShuffle;
     if (isShuffle) {
-        shuffleBtn.classList.add("text-violet-400");
-        shuffleIndicator.textContent = "ON";
-        shuffleIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-violet-400";
+        shuffleBtn.classList.add("text-white", "drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]");
+        shuffleBtn.classList.remove("text-slate-400");
     } else {
-        shuffleBtn.classList.remove("text-violet-400");
-        shuffleIndicator.textContent = "OFF";
-        shuffleIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-slate-500";
+        shuffleBtn.classList.remove("text-white", "drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]");
+        shuffleBtn.classList.add("text-slate-400");
     }
 });
 
-// Tombol Repeat Stabil (OFF -> 1 -> ALL)
+// Tombol Repeat (Menyala putih terang jika ON, mati jika OFF)
 repeatBtn.addEventListener("click", () => {
     repeatMode = (repeatMode + 1) % 3;
-    if (repeatMode === 0) {
-        repeatBtn.classList.remove("text-violet-400");
-        repeatIndicator.textContent = "OFF";
-        repeatIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-slate-500";
-    } else if (repeatMode === 1) {
-        repeatBtn.classList.add("text-violet-400");
-        repeatIndicator.textContent = "1";
-        repeatIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-violet-400";
+    if (repeatMode > 0) {
+        repeatBtn.classList.add("text-white", "drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]");
+        repeatBtn.classList.remove("text-slate-400");
     } else {
-        repeatBtn.classList.add("text-violet-400");
-        repeatIndicator.textContent = "ALL";
-        repeatIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-violet-400";
+        repeatBtn.classList.remove("text-white", "drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]");
+        repeatBtn.classList.add("text-slate-400");
     }
 });
 
@@ -339,8 +366,9 @@ function formatTime(s) {
     return `${m}:${sec < 10 ? '0' : ''}${sec}`;
 }
 
-// Logika Like & Unlike Akurat + Telegram
+// Like & Unlike Akurat
 likeBtn.addEventListener("click", () => {
+    if (playlist.length === 0) return;
     const song = playlist[currentIndex];
     song.isLiked = !song.isLiked;
     song.likes = song.isLiked ? (song.likes + 1) : Math.max(0, song.likes - 1);
@@ -361,6 +389,7 @@ commentBtn.addEventListener("click", () => commentModal.classList.remove("hidden
 closeCommentBtn.addEventListener("click", () => commentModal.classList.add("hidden"));
 
 sendCommentBtn.addEventListener("click", () => {
+    if (playlist.length === 0) return;
     const text = commentInput.value.trim();
     if (!text) return;
     const song = playlist[currentIndex];
@@ -379,7 +408,7 @@ sendCommentBtn.addEventListener("click", () => {
     commentModal.classList.add("hidden");
 });
 
-// Kontrol Equalizer Lengkap (Bass, Mid, Treble, Volume Boost)
+// Equalizer
 eqBtn.addEventListener("click", () => eqPopover.classList.remove("hidden"));
 closeEqBtn.addEventListener("click", () => eqPopover.classList.add("hidden"));
 
@@ -388,25 +417,21 @@ volumeSlider.addEventListener("input", (e) => {
     volumeVal.textContent = val + "%";
     if (gainNode) gainNode.gain.value = val / 100;
 });
-
 bassSlider.addEventListener("input", (e) => {
     const val = e.target.value;
     bassVal.textContent = val + " dB";
     if (bassFilter) bassFilter.gain.value = parseFloat(val);
 });
-
 midSlider.addEventListener("input", (e) => {
     const val = e.target.value;
     midVal.textContent = val + " dB";
     if (midFilter) midFilter.gain.value = parseFloat(val);
 });
-
 trebleSlider.addEventListener("input", (e) => {
     const val = e.target.value;
     trebleVal.textContent = val + " dB";
     if (trebleFilter) trebleFilter.gain.value = parseFloat(val);
 });
-
 resetEq.addEventListener("click", () => {
     volumeSlider.value = 100; volumeVal.textContent = "100%";
     bassSlider.value = 0; bassVal.textContent = "0 dB";
@@ -421,6 +446,7 @@ resetEq.addEventListener("click", () => {
 adminBtn.addEventListener("click", () => adminModal.classList.remove("hidden"));
 closeAdminBtn.addEventListener("click", () => adminModal.classList.add("hidden"));
 
+// Upload ke Supabase
 document.getElementById("uploadSongBtn").addEventListener("click", async () => {
     const title = document.getElementById("adminSongTitle").value.trim() || "Judul Baru";
     const artist = document.getElementById("adminSongArtist").value.trim() || "Artis";
@@ -459,6 +485,7 @@ document.getElementById("uploadSongBtn").addEventListener("click", async () => {
         });
 
         renderPlaylist();
+        if (playlist.length === 1) loadSong(0);
         adminModal.classList.add("hidden");
         alert("✅ Upload Sukses ke Supabase!");
     } catch (err) {
@@ -466,6 +493,7 @@ document.getElementById("uploadSongBtn").addEventListener("click", async () => {
     }
 });
 
-renderPlaylist();
-loadSong(0);
-            
+// Jalankan auto-fetch dari bucket Supabase saat pertama kali buka
+fetchSupabaseSongs().then(() => {
+    if (playlist.length > 0) loadSong(0);
+});
