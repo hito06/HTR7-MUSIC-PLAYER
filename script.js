@@ -639,3 +639,78 @@ if (uploadSongBtn) {
 fetchSupabaseSongs().then(() => {
     if (playlist.length > 0) loadSong(0);
 });
+// --- LOGIKA SHUFFLE ---
+const shuffleBtn = document.getElementById("shuffleBtn");
+const shuffleOffSvg = document.getElementById("shuffleOffSvg");
+const shuffleOnSvg = document.getElementById("shuffleOnSvg");
+
+if (shuffleBtn) {
+    shuffleBtn.addEventListener("click", () => {
+        isShuffle = !isShuffle;
+        if (isShuffle) {
+            shuffleOffSvg.classList.add("hidden");
+            shuffleOnSvg.classList.remove("hidden");
+            showToast("Shuffle Aktif");
+        } else {
+            shuffleOffSvg.classList.remove("hidden");
+            shuffleOnSvg.classList.add("hidden");
+            showToast("Shuffle Mati");
+        }
+    });
+}
+
+// --- LOGIKA REPEAT (3 Siklus sesuai permintaan) ---
+const repeatBtn = document.getElementById("repeatBtn");
+const repeatOffSvg = document.getElementById("repeatOffSvg");
+const repeatOnSvg = document.getElementById("repeatOnSvg");
+
+if (repeatBtn) {
+    repeatBtn.addEventListener("click", () => {
+        repeatMode = (repeatMode + 1) % 3;
+        
+        if (repeatMode === 1) {
+            // Siklus 1: Ulangi Semua Lagu (Putih Aktif)
+            repeatOffSvg.classList.add("hidden");
+            repeatOnSvg.classList.remove("hidden");
+            showToast("Ulangi Semua Lagu");
+        } else if (repeatMode === 2) {
+            // Siklus 2: Ulangi 1 Lagu (Putih Aktif)
+            repeatOffSvg.classList.add("hidden");
+            repeatOnSvg.classList.remove("hidden");
+            showToast("Ulangi Satu Lagu Aktif");
+        } else {
+            // Siklus 0: Repeat Mati (Kembali Abu-abu)
+            repeatOffSvg.classList.remove("hidden");
+            repeatOnSvg.classList.add("hidden");
+            showToast("Repeat Mati");
+        }
+    });
+}
+
+// --- LOGIKA KETIKA LAGU HABIS (BERDASARKAN REPEAT MODE & SHUFFLE) ---
+audio.addEventListener("ended", () => {
+    if (repeatMode === 2) {
+        // Repeat satu lagu: Putar ulang lagu yang sama terus
+        audio.currentTime = 0;
+        playSong();
+    } else if (isShuffle) {
+        // Jika shuffle aktif, acak lagu berikutnya
+        currentIndex = Math.floor(Math.random() * playlist.length);
+        loadSong(currentIndex);
+        playSong();
+    } else if (repeatMode === 1) {
+        // Ulangi semua: Kalau sudah di ujung playlist, balik lagi ke lagu nomor 0 (pertama)
+        currentIndex = (currentIndex + 1) % playlist.length;
+        loadSong(currentIndex);
+        playSong();
+    } else {
+        // Repeat mati & bukan shuffle: Lanjut biasa, kalau habis di lagu terakhir, berhenti
+        if (currentIndex < playlist.length - 1) {
+            currentIndex++;
+            loadSong(currentIndex);
+            playSong();
+        } else {
+            pauseSong();
+        }
+    }
+});
