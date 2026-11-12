@@ -334,13 +334,20 @@ function loadSong(index) {
     renderPlaylist();
 }
 
+// Kontrol Play & Pause (Menggunakan Toggle Hidden pada Dual SVG)
 function playSong() {
     if (playlist.length === 0) return;
     initAudioContext();
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    
     audio.play().then(() => {
         isPlaying = true;
-        if (playIcon) playIcon.setAttribute("d", "M6 19h4V5H6v14zm8-14v14h4V5h-4z");
+        
+        const pSvg = document.getElementById("playSvg");
+        const pauseSvg = document.getElementById("pauseSvg");
+        if (pSvg) pSvg.classList.add("hidden");
+        if (pauseSvg) pauseSvg.classList.remove("hidden");
+
         if (vinylRecord) {
             vinylRecord.classList.remove("vinyl-paused");
             vinylRecord.classList.add("vinyl-spinning");
@@ -354,7 +361,12 @@ function playSong() {
 function pauseSong() {
     audio.pause();
     isPlaying = false;
-    if (playIcon) playIcon.setAttribute("d", "M8 5v14l11-7z");
+    
+    const pSvg = document.getElementById("playSvg");
+    const pauseSvg = document.getElementById("pauseSvg");
+    if (pSvg) pSvg.classList.remove("hidden");
+    if (pauseSvg) pauseSvg.classList.add("hidden");
+
     if (vinylRecord) {
         vinylRecord.classList.remove("vinyl-spinning");
         vinylRecord.classList.add("vinyl-paused");
@@ -364,7 +376,45 @@ function pauseSong() {
 }
 
 if (playBtn) {
-    playBtn.addEventListener("click", () => { isPlaying ? pauseSong() : playSong(); });
+    playBtn.addEventListener("click", () => { 
+        isPlaying ? pauseSong() : playSong(); 
+    });
+}
+
+// Logika Tombol Shuffle (Abu-abu ke Putih + Toast)
+if (shuffleBtn) {
+    shuffleBtn.addEventListener("click", () => {
+        isShuffle = !isShuffle;
+        if (isShuffle) {
+            shuffleBtn.classList.remove("text-slate-400");
+            shuffleBtn.classList.add("text-white");
+            showToast("Shuffle Aktif");
+        } else {
+            shuffleBtn.classList.remove("text-white");
+            shuffleBtn.classList.add("text-slate-400");
+            showToast("Shuffle Mati");
+        }
+    });
+}
+
+// Logika Tombol Repeat (Abu-abu -> Putih Repeat Semua -> Putih Repeat 1 Lagu)
+if (repeatBtn) {
+    repeatBtn.addEventListener("click", () => {
+        repeatMode = (repeatMode + 1) % 3;
+        if (repeatMode === 1) {
+            repeatBtn.classList.remove("text-slate-400");
+            repeatBtn.classList.add("text-white");
+            showToast("Repeat Semua");
+        } else if (repeatMode === 2) {
+            repeatBtn.classList.remove("text-slate-400");
+            repeatBtn.classList.add("text-white");
+            showToast("Repeat Satu Lagu");
+        } else {
+            repeatBtn.classList.remove("text-white");
+            repeatBtn.classList.add("text-slate-400");
+            showToast("Repeat Mati");
+        }
+    });
 }
 
 if (nextBtn) {
@@ -386,40 +436,6 @@ if (prevBtn) {
         currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
         loadSong(currentIndex);
         playSong();
-    });
-}
-
-if (shuffleBtn) {
-    shuffleBtn.addEventListener("click", () => {
-        isShuffle = !isShuffle;
-        if (isShuffle) {
-            shuffleBtn.classList.remove("text-slate-400");
-            shuffleBtn.classList.add("text-white");
-            showToast("Shuffle Aktif");
-        } else {
-            shuffleBtn.classList.remove("text-white");
-            shuffleBtn.classList.add("text-slate-400");
-            showToast("Shuffle Mati");
-        }
-    });
-}
-
-if (repeatBtn) {
-    repeatBtn.addEventListener("click", () => {
-        repeatMode = (repeatMode + 1) % 3;
-        if (repeatMode === 1) {
-            repeatBtn.classList.remove("text-slate-400");
-            repeatBtn.classList.add("text-white");
-            showToast("Repeat Semua");
-        } else if (repeatMode === 2) {
-            repeatBtn.classList.remove("text-slate-400");
-            repeatBtn.classList.add("text-white");
-            showToast("Repeat Satu Lagu");
-        } else {
-            repeatBtn.classList.remove("text-white");
-            repeatBtn.classList.add("text-slate-400");
-            showToast("Repeat Mati");
-        }
     });
 }
 
