@@ -36,6 +36,166 @@
             <button id="adminBtn" class="hidden bg-violet-900/65 text-violet-200 px-3 py-1.5 rounded-full text-xs font-medium border border-violet-700">🛠️ Admin</button>
         </div>
     </header>
+        <!-- Main Content -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-4 sm:py-6 flex flex-col md:flex-row gap-6 items-center justify-center">
+        
+        <!-- Sisi Kiri: Vinyl & Visualizer -->
+        <div class="w-full md:w-1/2 flex flex-col items-center justify-center">
+            <div class="relative w-56 h-56 sm:w-72 sm:h-72 flex items-center justify-center my-2 sm:my-4">
+                <div id="vinylRecord" class="w-full h-full rounded-full bg-gradient-to-tr from-black via-slate-900 to-black border-4 border-slate-800 shadow-2xl flex items-center justify-center relative overflow-hidden vinyl-paused">
+                    <div class="absolute inset-2 rounded-full border border-slate-800/60 pointer-events-none"></div>
+                    <div class="absolute inset-6 rounded-full border border-slate-800/40 pointer-events-none"></div>
+                    <div class="absolute inset-10 rounded-full border border-slate-800/30 pointer-events-none"></div>
+                    <div class="absolute inset-14 rounded-full border border-slate-800/20 pointer-events-none"></div>
+                    
+                    <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-slate-800 border-2 border-violet-500/50 overflow-hidden shadow-inner relative flex items-center justify-center">
+                        <img id="vinylCover" src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300&q=80" alt="Cover" class="w-full h-full object-cover">
+                        <div class="absolute w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-slate-950 border-2 border-slate-700 z-10"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visualizer Spectrum Panjang -->
+            <div id="visualizer" class="w-full max-w-xs h-8 flex items-end justify-between px-2 space-x-1 mt-2 bg-slate-900/40 rounded-lg p-1 border border-slate-800/60">
+                <div class="w-1.5 bg-violet-500 rounded-t h-3 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-6 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-4 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-7 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-5 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-8 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-4 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-6 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-3 transition-all duration-75"></div>
+                <div class="w-1.5 bg-violet-500 rounded-t h-5 transition-all duration-75"></div>
+            </div>
+
+            <!-- Song Info -->
+            <div class="text-center mt-3 sm:mt-4 w-full px-2">
+                <h2 id="currentTitle" class="text-base sm:text-xl font-bold text-white truncate">Pilih Lagu</h2>
+                <p id="currentArtist" class="text-xs sm:text-sm text-slate-400 truncate mt-0.5">Artis HTR7</p>
+            </div>
+        </div>
+
+        <!-- Sisi Kanan: Playlist & Lirik -->
+        <div class="w-full md:w-1/2 flex flex-col bg-[#0f172a]/60 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl backdrop-blur-sm h-[380px] sm:h-[420px]">
+            <div class="flex border-b border-slate-800 pb-2 mb-3 justify-between items-center">
+                <div class="flex space-x-2">
+                    <button id="tabPlaylist" class="px-3 py-1 text-xs font-semibold rounded-lg bg-violet-600 text-white transition shadow-sm">Playlist</button>
+                    <button id="tabLyrics" class="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-400 hover:text-white transition">Lirik</button>
+                </div>
+                <div class="text-xs text-slate-400 font-medium flex items-center space-x-1">
+                    <span id="playlistCount">0 Lagu</span>
+                </div>
+            </div>
+
+            <!-- Panel Playlist -->
+            <div id="panelPlaylist" class="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                <div id="playlistContainer" class="space-y-2"></div>
+            </div>
+
+            <!-- Panel Lirik -->
+            <div id="panelLyrics" class="flex-1 overflow-y-auto hidden pr-1 custom-scrollbar text-center relative">
+                <div id="lyricsContainer" class="text-sm text-slate-300 space-y-4 py-6 leading-relaxed">
+                    <p class="text-slate-500 italic">Lirik tidak tersedia atau lagu belum diputar.</p>
+                </div>
+            </div>
+
+            <!-- Like & Komentar -->
+            <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <button id="likeBtn" class="flex items-center space-x-1 text-xs text-slate-300 hover:text-violet-400 transition">
+                        <span>❤️</span>
+                        <span id="likeCountText">0 Suka</span>
+                    </button>
+                    <button id="commentBtn" class="flex items-center space-x-1 text-xs text-slate-300 hover:text-sky-400 transition">
+                        <span>💬</span>
+                        <span id="commentCountText">0 Komentar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Kontrol Pemutar Bawah -->
+    <footer class="w-full bg-[#0f172a]/95 backdrop-blur-md border-t border-slate-800/80 px-4 py-3 sticky bottom-0 z-40 shadow-2xl">
+        <div class="max-w-4xl mx-auto flex flex-col space-y-2">
+            <div class="flex items-center space-x-3 text-xs text-slate-400">
+                <span id="currentTime">0:00</span>
+                <input type="range" id="progressBar" value="0" max="100" class="flex-1 accent-violet-500 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                <span id="durationTime">0:00</span>
+            </div>
+
+            <div class="flex items-center justify-center space-x-6 sm:space-x-8 py-1">
+                <button id="shuffleBtn" class="text-slate-400 hover:text-white transition relative p-2" title="Acak">🔀</button>
+                <button id="prevBtn" class="text-slate-300 hover:text-white transition p-2" title="Sebelumnya">⏮️</button>
+                <button id="playBtn" class="w-12 h-12 rounded-full bg-gradient-to-tr from-violet-600 to-indigo-600 text-white flex items-center justify-center shadow-lg shadow-violet-600/30 hover:scale-105 transition text-lg" title="Putar/Jeda">▶️</button>
+                <button id="nextBtn" class="text-slate-300 hover:text-white transition p-2" title="Berikutnya">⏭️</button>
+                <button id="repeatBtn" class="text-slate-400 hover:text-white transition relative p-2" title="Ulangi">🔁</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Popover EQ & Volume Boost -->
+    <div id="eqPopover" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-2xl relative">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="font-bold text-white text-sm">🎚️ Equalizer & Volume Boost</h3>
+                <button id="closeEqBtn" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+            </div>
+            <div class="mb-4 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
+                <div class="flex justify-between text-xs text-slate-300 mb-1">
+                    <span>🔊 Volume & Boost</span>
+                    <span id="volumeVal">100%</span>
+                </div>
+                <input type="range" id="volumeSlider" min="0" max="200" value="100" class="w-full accent-violet-500 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <div class="flex justify-between text-slate-400 mb-1"><span>Bass</span><span id="bassVal">0 dB</span></div>
+                    <input type="range" id="bassSlider" min="-12" max="12" value="0" class="w-full accent-violet-500 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                </div>
+                <div>
+                    <div class="flex justify-between text-slate-400 mb-1"><span>Mid</span><span id="midVal">0 dB</span></div>
+                    <input type="range" id="midSlider" min="-12" max="12" value="0" class="w-full accent-violet-500 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                </div>
+                <div>
+                    <div class="flex justify-between text-slate-400 mb-1"><span>Treble</span><span id="trebleVal">0 dB</span></div>
+                    <input type="range" id="trebleSlider" min="-12" max="12" value="0" class="w-full accent-violet-500 h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer">
+                </div>
+            </div>
+            <button id="resetEq" class="w-full mt-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 transition">Reset Pengaturan</button>
+        </div>
+    </div>
+
+    <!-- Modal Komentar -->
+    <div id="commentModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-md rounded-2xl p-5 shadow-2xl relative flex flex-col max-h-[80vh]">
+            <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-800">
+                <h3 class="font-bold text-white text-sm">💬 Komentar Anonim</h3>
+                <button id="closeCommentBtn" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+            </div>
+            <div id="commentList" class="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar mb-3 text-xs"></div>
+            <div class="space-y-2 pt-2 border-t border-slate-800">
+                <textarea id="commentInput" rows="2" placeholder="Tulis komentar..." class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-violet-500 resize-none"></textarea>
+                <button id="sendCommentBtn" class="w-full py-2 bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold rounded-xl transition">Kirim Komentar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Admin -->
+    <div id="adminModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-2xl p-5 shadow-2xl relative">
+            <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-800">
+                <h3 class="font-bold text-white text-sm">🛠️ Panel Admin HTR7</h3>
+                <button id="closeAdminBtn" class="text-slate-400 hover:text-white text-sm font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <p class="text-slate-400">Panel admin terhubung ke Supabase bucket: <code class="text-violet-400">audio-files</code></p>
+                <button id="uploadSongBtn" class="w-full py-2.5 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-xl transition">Simulasi Upload Lagu</button>
+            </div>
+        </div>
+    </div>
+    
           <script>
         const SUPABASE_URL = "https://rzjpxkwgurosixzqoeeo.supabase.co";
         const SUPABASE_ANON = "sb_publishable_xsnn2UAor9EujPp2jYAOIg_Fz3jVsTb";
