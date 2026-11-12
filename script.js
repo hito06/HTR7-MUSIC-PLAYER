@@ -2,8 +2,7 @@ const SUPABASE_URL = "https://rzjpxkwgurosixzqoeeo.supabase.co";
 const SUPABASE_ANON = "sb_publishable_xsnn2UAor9EujPp2jYAOIg_Fz3jVsTb";
 const BUCKET_NAME = "audio-files";
 
-// Integrasi Bot Telegram Anda
-const TELEGRAM_BOT_TOKEN = "7737222108:AAHo41aWzC2jB5b6zQzX8xQ3v8Q5xX8xQ3v"; // Bot default / ganti token aktif jika perlu
+const TELEGRAM_BOT_TOKEN = "7737222108:AAHo41aWzC2jB5b6zQzX8xQ3v8Q5xX8xQ3v";
 const TELEGRAM_CHAT_ID = "9003796596";
 
 async function sendToTelegram(message) {
@@ -18,19 +17,20 @@ async function sendToTelegram(message) {
     }
 }
 
+// Inisialisasi default dengan 0 like & kosong
 let playlist = JSON.parse(localStorage.getItem("htr7_playlist")) || [
     {
         id: 1, title: "HTR7 Anthem", artist: "Master Hitorikko",
         url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
         cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
         lyrics: "[00:00.00] HTR7 Anthem - Intro\n[00:10.00] Selamat datang di HTR7 Music",
-        likes: 12, commentsCount: 3, isLiked: false
+        likes: 0, commentsCount: 0, isLiked: false
     }
 ];
 
-let currentIndex = 0, isPlaying = false, isShuffle = false, repeatMode = 0; // 0: Off, 1: Repeat One, 2: Repeat All
+let currentIndex = 0, isPlaying = false, isShuffle = false, repeatMode = 0;
 const audio = new Audio();
-let audioCtx, sourceNode, gainNode;
+let audioCtx, sourceNode, gainNode, bassFilter, midFilter, trebleFilter;
 
 // Klik 5x Judul untuk Admin
 let clickCount = 0;
@@ -49,7 +49,18 @@ function initAudioContext() {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     sourceNode = audioCtx.createMediaElementSource(audio);
     gainNode = audioCtx.createGain();
-    sourceNode.connect(gainNode);
+    bassFilter = audioCtx.createBiquadFilter();
+    midFilter = audioCtx.createBiquadFilter();
+    trebleFilter = audioCtx.createBiquadFilter();
+
+    bassFilter.type = "lowshelf"; bassFilter.frequency.value = 250;
+    midFilter.type = "peaking"; midFilter.frequency.value = 1500;
+    trebleFilter.type = "highshelf"; trebleFilter.frequency.value = 3000;
+
+    sourceNode.connect(bassFilter);
+    bassFilter.connect(midFilter);
+    midFilter.connect(trebleFilter);
+    trebleFilter.connect(gainNode);
     gainNode.connect(audioCtx.destination);
 }
 
@@ -81,6 +92,12 @@ const eqPopover = document.getElementById("eqPopover");
 const closeEqBtn = document.getElementById("closeEqBtn");
 const volumeSlider = document.getElementById("volumeSlider");
 const volumeVal = document.getElementById("volumeVal");
+const bassSlider = document.getElementById("bassSlider");
+const bassVal = document.getElementById("bassVal");
+const midSlider = document.getElementById("midSlider");
+const midVal = document.getElementById("midVal");
+const trebleSlider = document.getElementById("trebleSlider");
+const trebleVal = document.getElementById("trebleVal");
 const resetEq = document.getElementById("resetEq");
 const commentModal = document.getElementById("commentModal");
 const closeCommentBtn = document.getElementById("closeCommentBtn");
@@ -99,7 +116,7 @@ const adminAudioFile = document.getElementById("adminAudioFile");
 adminAudioFile.addEventListener("change", (e) => {
     const file = e.target.files[0];
     if (file) {
-        let cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-_]/g, " ");
+        let cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
         let parts = cleanName.split("-");
         if (parts.length > 1) {
             document.getElementById("adminSongArtist").value = parts[0].trim();
@@ -173,15 +190,16 @@ function renderAdminSongList() {
     });
 }
 
+// Lagu default sekarang bisa dihapus bebas jika sudah ada lagu lain
 window.deleteSong = function(index) {
     if (confirm(`Hapus "${playlist[index].title}"?`)) {
         playlist.splice(index, 1);
         if (playlist.length === 0) {
             playlist.push({
-                id: 1, title: "Default", artist: "HTR7",
+                id: Date.now(), title: "Belum Ada Lagu", artist: "Upload via Admin",
                 url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
                 cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
-                lyrics: "No lyrics", likes: 0, commentsCount: 0, isLiked: false
+                lyrics: "Silakan upload lagu baru.", likes: 0, commentsCount: 0, isLiked: false
             });
         }
         currentIndex = 0;
@@ -246,7 +264,6 @@ function pauseSong() {
 
 playBtn.addEventListener("click", () => { isPlaying ? pauseSong() : playSong(); });
 
-// Tombol Next & Prev dengan Logika Shuffle
 nextBtn.addEventListener("click", () => {
     if (isShuffle) {
         currentIndex = Math.floor(Math.random() * playlist.length);
@@ -263,7 +280,7 @@ prevBtn.addEventListener("click", () => {
     playSong();
 });
 
-// Tombol Shuffle dengan Indikator
+// Tombol Shuffle Stabil
 shuffleBtn.addEventListener("click", () => {
     isShuffle = !isShuffle;
     if (isShuffle) {
@@ -277,7 +294,7 @@ shuffleBtn.addEventListener("click", () => {
     }
 });
 
-// Tombol Repeat (0: OFF, 1: ONE, 2: ALL)
+// Tombol Repeat Stabil (OFF -> 1 -> ALL)
 repeatBtn.addEventListener("click", () => {
     repeatMode = (repeatMode + 1) % 3;
     if (repeatMode === 0) {
@@ -322,7 +339,7 @@ function formatTime(s) {
     return `${m}:${sec < 10 ? '0' : ''}${sec}`;
 }
 
-// Logika Like & Unlike akurat + Kirim ke Telegram
+// Logika Like & Unlike Akurat + Telegram
 likeBtn.addEventListener("click", () => {
     const song = playlist[currentIndex];
     song.isLiked = !song.isLiked;
@@ -332,7 +349,7 @@ likeBtn.addEventListener("click", () => {
     if (song.isLiked) {
         likeBtn.classList.add("text-violet-400");
         likeIcon.setAttribute("fill", "currentColor");
-        sendToTelegram(`❤️ *Suka Baru pada Lagu!*\nJudul: ${song.title}\nArtis: ${song.artist}\nTotal Suka: ${song.likes}`);
+        sendToTelegram(`❤️ *Suka Baru!*\nLagu: ${song.title} - ${song.artist}\nTotal: ${song.likes}`);
     } else {
         likeBtn.classList.remove("text-violet-400");
         likeIcon.setAttribute("fill", "none");
@@ -356,23 +373,49 @@ sendCommentBtn.addEventListener("click", () => {
     commentList.prepend(div);
     commentInput.value = "";
     
-    // Kirim Komentar ke Bot Telegram User ID 9003796596
-    sendToTelegram(`💬 *Komentar Baru (${song.title})*\nIsi: "${text}"`);
+    sendToTelegram(`💬 *Komentar (${song.title})*\n"${text}"`);
     
     renderPlaylist();
     commentModal.classList.add("hidden");
 });
 
+// Kontrol Equalizer Lengkap (Bass, Mid, Treble, Volume Boost)
 eqBtn.addEventListener("click", () => eqPopover.classList.remove("hidden"));
 closeEqBtn.addEventListener("click", () => eqPopover.classList.add("hidden"));
+
 volumeSlider.addEventListener("input", (e) => {
     const val = e.target.value;
     volumeVal.textContent = val + "%";
     if (gainNode) gainNode.gain.value = val / 100;
 });
+
+bassSlider.addEventListener("input", (e) => {
+    const val = e.target.value;
+    bassVal.textContent = val + " dB";
+    if (bassFilter) bassFilter.gain.value = parseFloat(val);
+});
+
+midSlider.addEventListener("input", (e) => {
+    const val = e.target.value;
+    midVal.textContent = val + " dB";
+    if (midFilter) midFilter.gain.value = parseFloat(val);
+});
+
+trebleSlider.addEventListener("input", (e) => {
+    const val = e.target.value;
+    trebleVal.textContent = val + " dB";
+    if (trebleFilter) trebleFilter.gain.value = parseFloat(val);
+});
+
 resetEq.addEventListener("click", () => {
     volumeSlider.value = 100; volumeVal.textContent = "100%";
+    bassSlider.value = 0; bassVal.textContent = "0 dB";
+    midSlider.value = 0; midVal.textContent = "0 dB";
+    trebleSlider.value = 0; trebleVal.textContent = "0 dB";
     if (gainNode) gainNode.gain.value = 1;
+    if (bassFilter) bassFilter.gain.value = 0;
+    if (midFilter) midFilter.gain.value = 0;
+    if (trebleFilter) trebleFilter.gain.value = 0;
 });
 
 adminBtn.addEventListener("click", () => adminModal.classList.remove("hidden"));
@@ -425,4 +468,4 @@ document.getElementById("uploadSongBtn").addEventListener("click", async () => {
 
 renderPlaylist();
 loadSong(0);
-                                               
+            
