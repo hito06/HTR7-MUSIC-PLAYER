@@ -242,7 +242,7 @@
     </div>
 
     <script>
-        const SUPABASE_URL = "https://rzjpxkwgurosixzqoeeo.supabase.co";
+                const SUPABASE_URL = "https://rzjpxkwgurosixzqoeeo.supabase.co";
         const SUPABASE_ANON = "sb_publishable_xsnn2UAor9EujPp2jYAOIg_Fz3jVsTb";
         const BUCKET_NAME = "audio-files";
 
@@ -298,11 +298,18 @@
                 if (res.ok) {
                     const files = await res.json();
                     const cloudSongs = files.filter(f => f.name && (f.name.endsWith('.mp3') || f.name.includes('.'))).map(f => {
-                        const cleanName = f.name.includes('_') ? f.name.split('_').slice(1).join('_').replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ") : f.name.replace(/\.[^/.]+$/, "");
+                        let rawName = f.name.includes('_') ? f.name.split('_').slice(1).join('_').replace(/\.[^/.]+$/, "") : f.name.replace(/\.[^/.]+$/, "");
+                        let parts = rawName.split("-");
+                        let title = rawName.replace(/[-_]/g, " ").trim();
+                        let artist = "HTR7 Artist";
+                        if (parts.length > 1) {
+                            title = parts[0].trim().replace(/[-_]/g, " ");
+                            artist = parts.slice(1).join("-").trim().replace(/[-_]/g, " ");
+                        }
                         return {
                             id: f.id || f.name,
-                            title: cleanName || f.name,
-                            artist: "HTR7 Artist",
+                            title: title,
+                            artist: artist,
                             url: `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${f.name}`,
                             cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
                             lyrics: "",
@@ -392,8 +399,8 @@
                 let cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ");
                 let parts = cleanName.split("-");
                 if (parts.length > 1) {
-                    document.getElementById("adminSongArtist").value = parts[0].trim();
-                    document.getElementById("adminSongTitle").value = parts.slice(1).join("-").trim();
+                    document.getElementById("adminSongTitle").value = parts[0].trim();
+                    document.getElementById("adminSongArtist").value = parts.slice(1).join("-").trim();
                 } else {
                     document.getElementById("adminSongTitle").value = cleanName.trim();
                     document.getElementById("adminSongArtist").value = "HTR7 Artist";
@@ -618,9 +625,7 @@
             if (song.isLiked) {
                 likeBtn.classList.add("text-violet-400");
                 likeIcon.setAttribute("fill", "currentColor");
-                sendToTelegram(`❤️ *Suka Baru!*
-Lagu: ${song.title} - ${song.artist}
-Total: ${song.likes}`);
+                sendToTelegram(`❤️ *Suka Baru!*\nLagu: ${song.title} - ${song.artist}\nTotal: ${song.likes}`);
             } else {
                 likeBtn.classList.remove("text-violet-400");
                 likeIcon.setAttribute("fill", "none");
@@ -657,9 +662,8 @@ Total: ${song.likes}`);
             commentCountText.textContent = `${song.commentsCount} Komentar`;
             
             commentInput.value = "";
-            sendToTelegram(`💬 *Komentar Baru (${song.title})*
-"${text}"`);
-            
+            sendToTelegram(`💬 *Komentar Baru (${song.title})*\n"${text}"`);
+
             renderPlaylist();
             commentModal.classList.add("hidden");
         });
