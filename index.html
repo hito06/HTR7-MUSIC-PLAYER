@@ -13,6 +13,13 @@
         .vinyl-paused { animation: spin 6s linear infinite; animation-play-state: paused; transition: transform 1s ease-out; }
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.4); border-radius: 4px; }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(10px); }
+            15% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-10px); }
+        }
+        .toast-popup { animation: fadeInOut 1.5s ease forwards; }
     </style>
 </head>
 <body class="bg-[#0b0f19] text-slate-100 min-h-screen flex flex-col justify-between antialiased selection:bg-violet-500 selection:text-white">
@@ -59,7 +66,7 @@
                 </div>
             </div>
 
-            <!-- Visualizer Spektrum Rapat & Pendek (Mirip Sigbar) -->
+            <!-- Visualizer Spektrum Rapat -->
             <div id="visualizer" class="w-full max-w-xs h-6 flex items-end justify-between px-2 space-x-0.5 mt-1 bg-slate-900/40 rounded-lg p-1 border border-slate-800/60">
                 <div class="w-1 bg-violet-500 rounded-t h-2 transition-all duration-75"></div>
                 <div class="w-1 bg-violet-500 rounded-t h-4 transition-all duration-75"></div>
@@ -126,9 +133,8 @@
             </div>
 
             <div class="flex items-center justify-between px-4 sm:px-12 py-1">
-                <button id="shuffleBtn" class="text-slate-400 hover:text-white transition p-2 relative flex flex-col items-center" title="Acak">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16h2.586a1 1 0 00.707-.293l3.414-3.414a1 1 0 01.707-.293h4.586a1 1 0 00.707-.293l2.414-2.414a1 1 0 000-1.414l-2.414-2.414a1 1 0 00-.707-.293H15m-5.414 7.414l-3.414 3.414A1 1 0 015.586 18H4"/></svg>
-                    <span id="shuffleIndicator" class="absolute -bottom-1 text-[9px] font-bold text-slate-500">OFF</span>
+                <button id="shuffleBtn" class="text-slate-400 hover:text-white transition p-2" title="Acak">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2v-2M8 5l4 4m-4-4l4 4m2-4h2a2 2 0 012 2v4m0 0l-4-4m4 4l-4-4"/></svg>
                 </button>
 
                 <button id="prevBtn" class="text-slate-300 hover:text-white transition p-2" title="Sebelumnya">
@@ -143,15 +149,17 @@
                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
                 </button>
 
-                <button id="repeatBtn" class="text-slate-400 hover:text-white transition p-2 relative flex flex-col items-center" title="Ulangi">
+                <button id="repeatBtn" class="text-slate-400 hover:text-white transition p-2" title="Ulangi">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-                    <span id="repeatIndicator" class="absolute -bottom-1 text-[9px] font-bold text-slate-500">OFF</span>
                 </button>
             </div>
         </div>
     </footer>
 
-    <!-- Modal EQ Lengkap (Bass, Mid, Treble & Volume Boost) -->
+    <!-- Toast Notification Popup Mungil -->
+    <div id="toastNotification" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-violet-500/50 text-white px-4 py-2 rounded-full shadow-2xl text-xs font-semibold z-50 hidden backdrop-blur-sm"></div>
+
+    <!-- Modal EQ -->
     <div id="eqPopover" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 w-full max-w-sm rounded-2xl p-5 shadow-2xl relative">
             <div class="flex justify-between items-center mb-4">
@@ -231,7 +239,7 @@
                     <button id="uploadSongBtn" class="w-full py-2 bg-violet-600 hover:bg-violet-500 text-white font-bold rounded-lg transition">Upload ke Supabase</button>
                 </div>
                 <div class="bg-slate-950/60 p-3 rounded-xl border border-slate-800 space-y-2">
-                    <p class="font-bold text-rose-400">Kelola / Hapus Lagu (Termasuk Default)</p>
+                    <p class="font-bold text-rose-400">Kelola / Hapus Lagu</p>
                     <div id="adminSongList" class="space-y-2 max-h-40 overflow-y-auto pr-1"></div>
                 </div>
             </div>
@@ -240,5 +248,4 @@
 
     <script src="script.js"></script>
 </body>
-        </html>
-                
+</html>
