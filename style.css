@@ -5,3 +5,17 @@ body { font-family: 'Plus Jakarta Sans', sans-serif; }
 .vinyl-paused { animation: spin 6s linear infinite; animation-play-state: paused; transition: transform 1s ease-out; }
 .custom-scrollbar::-webkit-scrollbar { width: 4px; }
 .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.4); border-radius: 4px; }
+/* Spektrum Gelombang Warna-Warni Padat */
+.viz-bar-0 { background: linear-gradient(to top, #ec4899, #f43f5e); }
+.viz-bar-1 { background: linear-gradient(to top, #f43f5e, #fb7185); }
+.viz-bar-2 { background: linear-gradient(to top, #f97316, #fb923c); }
+.viz-bar-3 { background: linear-gradient(to top, #fbbf24, #fde047); }
+.viz-bar-4 { background: linear-gradient(to top, #84cc16, #a3e635); }
+.viz-bar-5 { background: linear-gradient(to top, #10b981, #34d399); }
+.viz-bar-6 { background: linear-gradient(to top, #06b6d4, #22d3ee); }
+.viz-bar-7 { background: linear-gradient(to top, #3b82f6, #60a5fa); }
+.viz-bar-8 { background: linear-gradient(to top, #6366f1, #818cf8); }
+.viz-bar-9 { background: linear-gradient(to top, #8b5cf6, #a78bfa); }
+.viz-bar-10 { background: linear-gradient(to top, #d946ef, #e879f9); }
+.viz-bar-11 { background: linear-gradient(to top, #f43f5e, #fb7185); }
+            
