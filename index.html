@@ -133,11 +133,17 @@
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
             </button>
 
-            <!-- Tombol Repeat (🔁 / 🔂 Vektor SVG) -->
-            <button id="repeatBtn" class="transition p-2" title="Ulangi">
-                <svg id="repeatOffSvg" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
-                <svg id="repeatOnSvg" class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
-            </button>
+          <!-- Tombol Repeat (Dengan Angka 1 di Tengah saat Mode Repeat 1) -->
+<button id="repeatBtn" class="transition p-2" title="Ulangi">
+    <!-- SVG Repeat Mati (Abu-abu) -->
+    <svg id="repeatOffSvg" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/></svg>
+    
+    <!-- SVG Repeat Aktif / Ulangi 1 Lagu (Putih, ada angka 1 di tengah) -->
+    <svg id="repeatOnSvg" class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3"/>
+        <text x="12" y="15" fill="currentColor" stroke="none" font-size="10" font-weight="bold" text-anchor="middle">1</text>
+    </svg>
+</button>
         </div>
     </div>
     </footer>
