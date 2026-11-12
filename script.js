@@ -1,5 +1,5 @@
 // ==========================================
-// KONFIGURASI SUPABASE (GANTI DENGAN PUNYAMU)
+// KONFIGURASI SUPABASE
 // ==========================================
 const SUPABASE_URL = 'https://rzjpxkwgurosixzqoeeo.supabase.co/rest/v1/';
 const SUPABASE_ANON_KEY = 'sb_publishable_xsnn2UAor9EujPp2jYAOIg_Fz3jVsTb';
@@ -123,13 +123,13 @@ uploadForm.addEventListener('submit', async (e) => {
     // 1. Upload Audio
     const audioFileName = `${Date.now()}-${audioFile.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
     const { error: audioErr } = await supabaseClient.storage
-      .from('audio-files')
+      .from('AUDIO-FILES')
       .upload(audioFileName, audioFile);
 
     if (audioErr) throw audioErr;
 
     const { data: audioUrlData } = supabaseClient.storage
-      .from('audio-files')
+      .from('AUDIO-FILES')
       .getPublicUrl(audioFileName);
 
     let coverUrl = null;
@@ -139,12 +139,12 @@ uploadForm.addEventListener('submit', async (e) => {
       uploadStatus.textContent = 'Mengunggah gambar cover...';
       const coverFileName = `cover-${Date.now()}-${coverFile.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
       const { error: coverErr } = await supabaseClient.storage
-        .from('audio-files')
+        .from('AUDIO-FILES')
         .upload(coverFileName, coverFile);
 
       if (!coverErr) {
         const { data: coverUrlData } = supabaseClient.storage
-          .from('audio-files')
+          .from('AUDIO-FILES')
           .getPublicUrl(coverFileName);
         coverUrl = coverUrlData.publicUrl;
       }
@@ -175,3 +175,4 @@ uploadForm.addEventListener('submit', async (e) => {
 
 // Jalankan saat halaman dibuka
 fetchSongs();
+    
