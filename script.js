@@ -31,17 +31,68 @@ audio.crossOrigin = "anonymous";
 let audioCtx, sourceNode, analyser, gainNode, bassFilter, midFilter, trebleFilter;
 let animationId;
 
-// Visualizer Spektrum Warna-Warni & Rapet (32 Bar)
-const vizContainer = document.getElementById("visualizer");
-if (vizContainer) vizContainer.innerHTML = "";
-const numBars = 32; // Dibuat banyak dan rapat
-const bars = [];
-for (let i = 0; i < numBars; i++) {
-    const bar = document.createElement("div");
-    const colorClass = `viz-bar-${i % 12}`;
-    bar.className = `flex-1 ${colorClass} rounded-t-sm h-2 transition-all duration-75`;
-    if (vizContainer) vizContainer.appendChild(bar);
-    bars.push(bar);
+// --- VISUALIZER GELOMBANG DINAMIS (CANVAS) ---
+const canvas = document.getElementById("visualizerCanvas");
+const canvasCtx = canvas ? canvas.getContext("2d") : null;
+
+// Atur ukuran canvas agar tajam
+if (canvas) {
+    canvas.width = 300;
+    canvas.height = 50;
+}
+
+function updateVisualizer() {
+    if (!canvasCtx || !canvas) return;
+    
+    // Bersihkan canvas setiap frame
+    canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const bufferLength = analyser ? analyser.frequencyBinCount : 32;
+    const dataArray = new Uint8Array(bufferLength);
+    
+    if (analyser && isPlaying) {
+        analyser.getByteTimeDomainData(dataArray);
+    } else {
+        // Efek diam / garis datar tipis bergelombang halus saat pause
+        for (let i = 0; i < bufferLength; i++) {
+            dataArray[i] = 128 + Math.sin(i * 0.2 + Date.now() * 0.003) * (isPlaying ? 15 : 2);
+        }
+    }
+
+    canvasCtx.lineWidth = 2.5;
+    
+    // Buat gradasi warna pelangi (Rainbow Gradient)
+    let gradient = canvasCtx.createLinearGradient(0, 0, canvas.width, 0);
+    gradient.addColorStop(0, "#ec4899"); // Pink
+    gradient.addColorStop(0.3, "#8b5cf6"); // Ungu
+    gradient.addColorStop(0.6, "#3b82f6"); // Biru
+    gradient.addColorStop(1, "#06b6d4"); // Cyan
+    canvasCtx.strokeStyle = gradient;
+
+    canvasCtx.beginPath();
+
+    const sliceWidth = canvas.width / bufferLength;
+    let x = 0;
+
+    for (let i = 0; i < bufferLength; i++) {
+        let v = dataArray[i] / 128.0; // nilai 0 - 2 mapped ke gelombang
+        let y = (v * canvas.height) / 2;
+
+        if (i === 0) {
+            canvasCtx.moveTo(x, y);
+        } else {
+            canvasCtx.lineTo(x, y);
+        }
+
+        x += sliceWidth;
+    }
+
+    canvasCtx.lineTo(canvas.width, canvas.height / 2);
+    canvasCtx.stroke();
+
+    if (isPlaying) {
+        animationId = requestAnimationFrame(updateVisualizer);
+    }
 }
 
 let clickCount = 0;
