@@ -1,8 +1,8 @@
 // ==========================================
 // KONFIGURASI SUPABASE (GANTI DENGAN PUNYAMU)
 // ==========================================
-const SUPABASE_URL = 'ISI_DENGAN_SUPABASE_URL_KAMU';
-const SUPABASE_ANON_KEY = 'ISI_DENGAN_SUPABASE_ANON_KEY_KAMU';
+const SUPABASE_URL = 'https://rzjpxkwgurosixzqoeeo.supabase.co/rest/v1/';
+const SUPABASE_ANON_KEY = 'sb_publishable_xsnn2UAor9EujPp2jYAOIg_Fz3jVsTb';
 
 const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
