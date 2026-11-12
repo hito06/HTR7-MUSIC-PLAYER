@@ -35,38 +35,38 @@ let animationId;
 const canvas = document.getElementById("visualizerCanvas");
 const canvasCtx = canvas ? canvas.getContext("2d") : null;
 
-// Atur ukuran canvas agar tajam
-if (canvas) {
-    canvas.width = 300;
-    canvas.height = 50;
-}
-
 function updateVisualizer() {
     if (!canvasCtx || !canvas) return;
     
-    // Bersihkan canvas setiap frame
+    // Pastikan ukuran internal canvas ngikutin ukuran layarnya
+    if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+        canvas.width = canvas.clientWidth || 300;
+        canvas.height = canvas.clientHeight || 50;
+    }
+    
+    // Bersihkan canvas
     canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const bufferLength = analyser ? analyser.frequencyBinCount : 32;
+    const bufferLength = analyser ? analyser.frequencyBinCount : 64;
     const dataArray = new Uint8Array(bufferLength);
     
     if (analyser && isPlaying) {
         analyser.getByteTimeDomainData(dataArray);
     } else {
-        // Efek diam / garis datar tipis bergelombang halus saat pause
+        // Efek gelombang halus berjalan pelan saat pause/diam
         for (let i = 0; i < bufferLength; i++) {
-            dataArray[i] = 128 + Math.sin(i * 0.2 + Date.now() * 0.003) * (isPlaying ? 15 : 2);
+            dataArray[i] = 128 + Math.sin(i * 0.15 + Date.now() * 0.004) * 8;
         }
     }
 
     canvasCtx.lineWidth = 2.5;
     
-    // Buat gradasi warna pelangi (Rainbow Gradient)
+    // Gradasi pelangi (Rainbow Gradient)
     let gradient = canvasCtx.createLinearGradient(0, 0, canvas.width, 0);
-    gradient.addColorStop(0, "#ec4899"); // Pink
-    gradient.addColorStop(0.3, "#8b5cf6"); // Ungu
-    gradient.addColorStop(0.6, "#3b82f6"); // Biru
-    gradient.addColorStop(1, "#06b6d4"); // Cyan
+    gradient.addColorStop(0, "#ec4899"); 
+    gradient.addColorStop(0.33, "#8b5cf6"); 
+    gradient.addColorStop(0.66, "#3b82f6"); 
+    gradient.addColorStop(1, "#06b6d4"); 
     canvasCtx.strokeStyle = gradient;
 
     canvasCtx.beginPath();
@@ -75,7 +75,7 @@ function updateVisualizer() {
     let x = 0;
 
     for (let i = 0; i < bufferLength; i++) {
-        let v = dataArray[i] / 128.0; // nilai 0 - 2 mapped ke gelombang
+        let v = dataArray[i] / 128.0;
         let y = (v * canvas.height) / 2;
 
         if (i === 0) {
@@ -90,11 +90,13 @@ function updateVisualizer() {
     canvasCtx.lineTo(canvas.width, canvas.height / 2);
     canvasCtx.stroke();
 
-    if (isPlaying) {
-        animationId = requestAnimationFrame(updateVisualizer);
-    }
+    // Terus jalankan animasi
+    animationId = requestAnimationFrame(updateVisualizer);
 }
 
+// Jalankan sekali di awal biar garisnya langsung nampil
+updateVisualizer();
+        
 let clickCount = 0;
 const titleArea = document.getElementById("headerTitleArea");
 if (titleArea) {
