@@ -60,12 +60,9 @@
             <h1 class="font-cyber font-extrabold text-xl sm:text-2xl tracking-wider bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-indigo-500 bg-clip-text text-transparent drop-shadow-[0_0_10px_rgba(0,229,255,0.4)]">
                 HTR-7 Music
             </h1>
-            <p class="text-[10px] text-cyan-400/60 font-cyber tracking-widest uppercase">Cyberpunk Engine v3.7</p>
+            <p class="text-[10px] text-cyan-400/60 font-cyber tracking-widest uppercase">Cyberpunk Engine v3.8</p>
         </div>
         <div class="flex items-center gap-2">
-            <button onclick="openAdmin()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-950/80 border border-cyan-500/50 text-cyan-400 text-xs font-semibold hover:bg-cyan-900/80 transition-all shadow-sm">
-                <i class="fa-solid fa-cloud-arrow-up"></i> Admin Studio
-            </button>
             <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-950/80 text-cyan-400 border border-cyan-500/30">
                 <i class="fa-solid fa-satellite-dish mr-1.5 animate-pulse text-cyan-400"></i> <span id="onlineStatus">Online</span>
             </span>
@@ -254,7 +251,7 @@
         </div>
     </div>
 
-    <!-- ADMIN STUDIO MODAL (WITH SONG MANAGEMENT / DELETE LIST) -->
+    <!-- ADMIN STUDIO MODAL -->
     <div id="adminModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'adminModal')">
         <div class="bg-slate-950 border border-cyan-500/40 rounded-3xl w-full max-w-md p-5 shadow-2xl glow-cyan" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-800">
@@ -328,6 +325,7 @@
             try {
                 if (!supabaseClient) throw new Error("Supabase client not initialized");
                 
+                // Gunakan path kosong '' untuk list root folder bucket 'audio_files'
                 const { data, error } = await supabaseClient.storage.from('audio_files').list('', {
                     limit: 100,
                     sortBy: { column: 'created_at', order: 'desc' }
@@ -337,13 +335,28 @@
 
                 if (data && data.length > 0) {
                     rawStorageFiles = data;
-                    const mp3Files = data.filter(f => f.name.endsWith('.mp3'));
+                    // Filter file yang berakhiran .mp3 (case-insensitive)
+                    const mp3Files = data.filter(f => f.name.toLowerCase().endsWith('.mp3'));
+                    
                     songs = mp3Files.map(file => {
-                        const baseName = file.name.replace('.mp3', '');
-                        const audioUrl = supabaseClient.storage.from('audio_files').getPublicUrl(file.name).data.publicUrl;
+                        const baseName = file.name.substring(0, file.name.lastIndexOf('.'));
                         
-                        const coverFile = data.find(f => f.name.startsWith(baseName) && (f.name.endsWith('.jpg') || f.name.endsWith('.png') || f.name.endsWith('.jpeg')));
-                        const coverUrl = coverFile ? supabaseClient.storage.from('audio_files').getPublicUrl(coverFile.name).data.publicUrl : "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=400&auto=format&fit=crop";
+                        // Ambil Public URL langsung dari Supabase Storage
+                        const { data: publicUrlData } = supabaseClient.storage.from('audio_files').getPublicUrl(file.name);
+                        const audioUrl = publicUrlData ? publicUrlData.publicUrl : '';
+                        
+                        // Cari cover art yang cocok (jpg, png, jpeg dengan awalan baseName yang sama)
+                        const coverFile = data.find(f => {
+                            const fName = f.name.toLowerCase();
+                            return (fName.startsWith(baseName.toLowerCase()) || fName.includes(baseName.toLowerCase())) && 
+                                   (fName.endsWith('.jpg') || fName.endsWith('.png') || fName.endsWith('.jpeg') || fName.endsWith('.webp'));
+                        });
+                        
+                        let coverUrl = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=400&auto=format&fit=crop";
+                        if (coverFile) {
+                            const { data: coverPublicData } = supabaseClient.storage.from('audio_files').getPublicUrl(coverFile.name);
+                            if (coverPublicData) coverUrl = coverPublicData.publicUrl;
+                        }
 
                         let title = baseName;
                         let artist = "HTR-7 Creator";
@@ -354,7 +367,7 @@
                         }
 
                         return {
-                            id: file.id || baseName,
+                            id: file.id || file.name,
                             fileName: file.name,
                             title: title,
                             artist: artist,
@@ -366,9 +379,10 @@
                     });
                 }
             } catch (err) {
-                console.warn("Using fallback playlist due to fetch error:", err);
+                console.warn("Gagal memuat dari Supabase storage:", err);
             }
 
+            // Jika kosong, pakai lagu contoh agar pemutar tidak error
             if (songs.length === 0) {
                 songs = [{
                     id: 'default-1',
@@ -382,6 +396,7 @@
                 }];
             }
 
+            if (currentIndex >= songs.length) currentIndex = 0;
             loadSong(currentIndex);
             renderPlaylist();
             renderAdminSongList();
@@ -693,10 +708,9 @@
 
             showToast("Menghapus lagu dari cloud...");
             try {
-                const baseName = mp3FileName.replace(/\.[^/.]+$/, "");
-                // Find associated files (mp3, cover, lrc)
+                const baseName = mp3FileName.substring(0, mp3FileName.lastIndexOf('.'));
                 const filesToRemove = rawStorageFiles
-                    .filter(f => f.name === mp3FileName || f.name.startsWith(baseName))
+                    .filter(f => f.name === mp3FileName || f.name.toLowerCase().startsWith(baseName.toLowerCase()))
                     .map(f => f.name);
 
                 const { error } = await supabaseClient.storage.from('audio_files').remove(filesToRemove);
@@ -720,7 +734,7 @@
             }
         }
 
-        // 5 clicks on title OR click Admin Studio button
+        // 5 clicks on header title to open Admin Studio
         let adminClicks = 0;
         const trigger = document.getElementById('adminTrigger');
         if (trigger) {
@@ -740,6 +754,8 @@
 
         function closeAdmin() {
             document.getElementById('adminModal').classList.add('hidden');
+            // Refresh playlist otomatis saat menutup admin modal jika ada lagu baru
+            fetchSongsFromSupabase();
         }
 
         async function uploadSong() {
@@ -762,17 +778,24 @@
             showToast("Mengunggah lagu ke Supabase...");
 
             try {
-                await supabaseClient.storage.from('audio_files').upload(fileName, mp3File, { upsert: true });
+                // Upload MP3 ke root storage bucket 'audio_files'
+                const { error: mp3Err } = await supabaseClient.storage.from('audio_files').upload(fileName, mp3File, { upsert: true });
+                if (mp3Err) throw mp3Err;
 
+                // Upload Cover jika ada
                 if (coverInput.files[0]) {
                     const coverFile = coverInput.files[0];
-                    const coverName = fileName.replace(/\.[^/.]+$/, "") + "_" + coverFile.name;
+                    const baseName = fileName.substring(0, fileName.lastIndexOf('.'));
+                    const coverExt = coverFile.name.substring(coverFile.name.lastIndexOf('.'));
+                    const coverName = baseName + "_" + Date.now() + coverExt;
                     await supabaseClient.storage.from('audio_files').upload(coverName, coverFile, { upsert: true });
                 }
 
+                // Upload Lirik jika ada
                 if (lrcInput.files[0]) {
                     const lrcFile = lrcInput.files[0];
-                    const lrcName = fileName.replace(/\.[^/.]+$/, "") + ".lrc";
+                    const baseName = fileName.substring(0, fileName.lastIndexOf('.'));
+                    const lrcName = baseName + ".lrc";
                     await supabaseClient.storage.from('audio_files').upload(lrcName, lrcFile, { upsert: true });
                 }
 
@@ -784,13 +807,16 @@
                 await fetchSongsFromSupabase();
             } catch (err) {
                 console.error("Upload error:", err);
-                alert("Gagal mengunggah file. Periksa koneksi Supabase.");
+                alert("Gagal mengunggah file. Periksa koneksi Supabase atau ukuran file.");
             }
         }
 
         function closeModalOnBackdrop(e, modalId) {
             if (e.target.id === modalId) {
                 document.getElementById(modalId).classList.add('hidden');
+                if (modalId === 'adminModal') {
+                    fetchSongsFromSupabase();
+                }
             }
         }
 
@@ -811,7 +837,7 @@
                 await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.zIndex({
+                    body: JSON.stringify({
                         chat_id: TELEGRAM_CHAT_ID,
                         text: text
                     })
