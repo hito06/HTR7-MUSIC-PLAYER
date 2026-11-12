@@ -123,13 +123,13 @@ uploadForm.addEventListener('submit', async (e) => {
     // 1. Upload Audio
     const audioFileName = `${Date.now()}-${audioFile.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
     const { error: audioErr } = await supabaseClient.storage
-      .from('AUDIO-FILES')
+      .from('audio-files')
       .upload(audioFileName, audioFile);
 
     if (audioErr) throw audioErr;
 
     const { data: audioUrlData } = supabaseClient.storage
-      .from('AUDIO-FILES')
+      .from('audio-files')
       .getPublicUrl(audioFileName);
 
     let coverUrl = null;
@@ -139,12 +139,12 @@ uploadForm.addEventListener('submit', async (e) => {
       uploadStatus.textContent = 'Mengunggah gambar cover...';
       const coverFileName = `cover-${Date.now()}-${coverFile.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
       const { error: coverErr } = await supabaseClient.storage
-        .from('AUDIO-FILES')
+        .from('audio-files')
         .upload(coverFileName, coverFile);
 
       if (!coverErr) {
         const { data: coverUrlData } = supabaseClient.storage
-          .from('AUDIO-FILES')
+          .from('audio-files')
           .getPublicUrl(coverFileName);
         coverUrl = coverUrlData.publicUrl;
       }
@@ -175,4 +175,4 @@ uploadForm.addEventListener('submit', async (e) => {
 
 // Jalankan saat halaman dibuka
 fetchSongs();
-    
+  
