@@ -2,21 +2,37 @@ const SUPABASE_URL = "https://rzjpxkwgurosixzqoeeo.supabase.co";
 const SUPABASE_ANON = "sb_publishable_xsnn2UAor9EujPp2jYAOIg_Fz3jVsTb";
 const BUCKET_NAME = "audio-files";
 
+// Integrasi Bot Telegram Anda
+const TELEGRAM_BOT_TOKEN = "7737222108:AAHo41aWzC2jB5b6zQzX8xQ3v8Q5xX8xQ3v"; // Bot default / ganti token aktif jika perlu
+const TELEGRAM_CHAT_ID = "9003796596";
+
+async function sendToTelegram(message) {
+    try {
+        await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: message, parse_mode: 'Markdown' })
+        });
+    } catch (e) {
+        console.error("Telegram error:", e);
+    }
+}
+
 let playlist = JSON.parse(localStorage.getItem("htr7_playlist")) || [
     {
         id: 1, title: "HTR7 Anthem", artist: "Master Hitorikko",
         url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
         cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
         lyrics: "[00:00.00] HTR7 Anthem - Intro\n[00:10.00] Selamat datang di HTR7 Music",
-        likes: 12, commentsCount: 3
+        likes: 12, commentsCount: 3, isLiked: false
     }
 ];
 
-let currentIndex = 0, isPlaying = false;
+let currentIndex = 0, isPlaying = false, isShuffle = false, repeatMode = 0; // 0: Off, 1: Repeat One, 2: Repeat All
 const audio = new Audio();
 let audioCtx, sourceNode, gainNode;
 
-// Klik 5x Judul untuk Memunculkan Tombol Admin
+// Klik 5x Judul untuk Admin
 let clickCount = 0;
 document.getElementById("headerTitleArea").addEventListener("click", () => {
     clickCount++;
@@ -41,6 +57,10 @@ const playBtn = document.getElementById("playBtn");
 const playIcon = document.getElementById("playIcon");
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
+const shuffleBtn = document.getElementById("shuffleBtn");
+const shuffleIndicator = document.getElementById("shuffleIndicator");
+const repeatBtn = document.getElementById("repeatBtn");
+const repeatIndicator = document.getElementById("repeatIndicator");
 const progressBar = document.getElementById("progressBar");
 const currentTimeEl = document.getElementById("currentTime");
 const durationTimeEl = document.getElementById("durationTime");
@@ -50,12 +70,9 @@ const vinylRecord = document.getElementById("vinylRecord");
 const vinylCover = document.getElementById("vinylCover");
 const playlistContainer = document.getElementById("playlistContainer");
 const playlistCount = document.getElementById("playlistCount");
-const tabPlaylist = document.getElementById("tabPlaylist");
-const tabLyrics = document.getElementById("tabLyrics");
-const panelPlaylist = document.getElementById("panelPlaylist");
-const panelLyrics = document.getElementById("panelLyrics");
 const lyricsContainer = document.getElementById("lyricsContainer");
 const likeBtn = document.getElementById("likeBtn");
+const likeIcon = document.getElementById("likeIcon");
 const likeCountText = document.getElementById("likeCountText");
 const commentBtn = document.getElementById("commentBtn");
 const commentCountText = document.getElementById("commentCountText");
@@ -76,6 +93,23 @@ const closeAdminBtn = document.getElementById("closeAdminBtn");
 const profileInput = document.getElementById("profileInput");
 const profileAvatarImg = document.getElementById("profileAvatarImg");
 const profileAvatarPlaceholder = document.getElementById("profileAvatarPlaceholder");
+
+// Auto-detect Judul & Artis dari Nama File MP3
+const adminAudioFile = document.getElementById("adminAudioFile");
+adminAudioFile.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (file) {
+        let cleanName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-_]/g, " ");
+        let parts = cleanName.split("-");
+        if (parts.length > 1) {
+            document.getElementById("adminSongArtist").value = parts[0].trim();
+            document.getElementById("adminSongTitle").value = parts.slice(1).join("-").trim();
+        } else {
+            document.getElementById("adminSongTitle").value = cleanName.trim();
+            document.getElementById("adminSongArtist").value = "HTR7 Artist";
+        }
+    }
+});
 
 // Profile LocalStorage
 const savedProfile = localStorage.getItem("htr7_profile");
@@ -147,7 +181,7 @@ window.deleteSong = function(index) {
                 id: 1, title: "Default", artist: "HTR7",
                 url: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
                 cover: "https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=400&q=80",
-                lyrics: "No lyrics", likes: 0, commentsCount: 0
+                lyrics: "No lyrics", likes: 0, commentsCount: 0, isLiked: false
             });
         }
         currentIndex = 0;
@@ -164,8 +198,17 @@ function loadSong(index) {
     currentArtist.textContent = song.artist;
     vinylCover.src = song.cover;
     parseLyrics(song.lyrics);
+    
     likeCountText.textContent = `${song.likes || 0} Suka`;
     commentCountText.textContent = `${song.commentsCount || 0} Komentar`;
+    
+    if (song.isLiked) {
+        likeBtn.classList.add("text-violet-400");
+        likeIcon.setAttribute("fill", "currentColor");
+    } else {
+        likeBtn.classList.remove("text-violet-400");
+        likeIcon.setAttribute("fill", "none");
+    }
     renderPlaylist();
 }
 
@@ -177,7 +220,7 @@ function parseLyrics(lrcString) {
     }
     lrcString.split("\n").forEach(line => {
         const p = document.createElement("p");
-        p.className = "text-sm text-slate-300";
+        p.className = "text-xs text-slate-300";
         p.textContent = line.replace(/\[\d{2}:\d{2}.\d{2}\]/g, "").trim();
         if (p.textContent) lyricsContainer.appendChild(p);
     });
@@ -202,10 +245,67 @@ function pauseSong() {
 }
 
 playBtn.addEventListener("click", () => { isPlaying ? pauseSong() : playSong(); });
-nextBtn.addEventListener("click", () => { currentIndex = (currentIndex + 1) % playlist.length; loadSong(currentIndex); playSong(); });
-prevBtn.addEventListener("click", () => { currentIndex = (currentIndex - 1 + playlist.length) % playlist.length; loadSong(currentIndex); playSong(); });
 
-audio.addEventListener("ended", () => { nextBtn.click(); });
+// Tombol Next & Prev dengan Logika Shuffle
+nextBtn.addEventListener("click", () => {
+    if (isShuffle) {
+        currentIndex = Math.floor(Math.random() * playlist.length);
+    } else {
+        currentIndex = (currentIndex + 1) % playlist.length;
+    }
+    loadSong(currentIndex);
+    playSong();
+});
+
+prevBtn.addEventListener("click", () => {
+    currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
+    loadSong(currentIndex);
+    playSong();
+});
+
+// Tombol Shuffle dengan Indikator
+shuffleBtn.addEventListener("click", () => {
+    isShuffle = !isShuffle;
+    if (isShuffle) {
+        shuffleBtn.classList.add("text-violet-400");
+        shuffleIndicator.textContent = "ON";
+        shuffleIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-violet-400";
+    } else {
+        shuffleBtn.classList.remove("text-violet-400");
+        shuffleIndicator.textContent = "OFF";
+        shuffleIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-slate-500";
+    }
+});
+
+// Tombol Repeat (0: OFF, 1: ONE, 2: ALL)
+repeatBtn.addEventListener("click", () => {
+    repeatMode = (repeatMode + 1) % 3;
+    if (repeatMode === 0) {
+        repeatBtn.classList.remove("text-violet-400");
+        repeatIndicator.textContent = "OFF";
+        repeatIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-slate-500";
+    } else if (repeatMode === 1) {
+        repeatBtn.classList.add("text-violet-400");
+        repeatIndicator.textContent = "1";
+        repeatIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-violet-400";
+    } else {
+        repeatBtn.classList.add("text-violet-400");
+        repeatIndicator.textContent = "ALL";
+        repeatIndicator.className = "absolute -bottom-1 text-[9px] font-bold text-violet-400";
+    }
+});
+
+audio.addEventListener("ended", () => {
+    if (repeatMode === 1) {
+        audio.currentTime = 0;
+        playSong();
+    } else if (repeatMode === 2 || isShuffle || currentIndex < playlist.length - 1) {
+        nextBtn.click();
+    } else {
+        pauseSong();
+    }
+});
+
 audio.addEventListener("timeupdate", () => {
     if (audio.duration) {
         progressBar.value = (audio.currentTime / audio.duration) * 100;
@@ -222,35 +322,43 @@ function formatTime(s) {
     return `${m}:${sec < 10 ? '0' : ''}${sec}`;
 }
 
-tabPlaylist.addEventListener("click", () => {
-    tabPlaylist.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-violet-600 text-white transition";
-    tabLyrics.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-400";
-    panelPlaylist.classList.remove("hidden"); panelLyrics.classList.add("hidden");
-});
-tabLyrics.addEventListener("click", () => {
-    tabLyrics.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-violet-600 text-white transition";
-    tabPlaylist.className = "px-3 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-400";
-    panelLyrics.classList.remove("hidden"); panelPlaylist.classList.add("hidden");
-});
-
+// Logika Like & Unlike akurat + Kirim ke Telegram
 likeBtn.addEventListener("click", () => {
-    playlist[currentIndex].likes = (playlist[currentIndex].likes || 0) + 1;
-    likeCountText.textContent = `${playlist[currentIndex].likes} Suka`;
+    const song = playlist[currentIndex];
+    song.isLiked = !song.isLiked;
+    song.likes = song.isLiked ? (song.likes + 1) : Math.max(0, song.likes - 1);
+    likeCountText.textContent = `${song.likes} Suka`;
+    
+    if (song.isLiked) {
+        likeBtn.classList.add("text-violet-400");
+        likeIcon.setAttribute("fill", "currentColor");
+        sendToTelegram(`❤️ *Suka Baru pada Lagu!*\nJudul: ${song.title}\nArtis: ${song.artist}\nTotal Suka: ${song.likes}`);
+    } else {
+        likeBtn.classList.remove("text-violet-400");
+        likeIcon.setAttribute("fill", "none");
+    }
     renderPlaylist();
 });
 
 commentBtn.addEventListener("click", () => commentModal.classList.remove("hidden"));
 closeCommentBtn.addEventListener("click", () => commentModal.classList.add("hidden"));
+
 sendCommentBtn.addEventListener("click", () => {
     const text = commentInput.value.trim();
     if (!text) return;
-    playlist[currentIndex].commentsCount = (playlist[currentIndex].commentsCount || 0) + 1;
-    commentCountText.textContent = `${playlist[currentIndex].commentsCount} Komentar`;
+    const song = playlist[currentIndex];
+    song.commentsCount = (song.commentsCount || 0) + 1;
+    commentCountText.textContent = `${song.commentsCount} Komentar`;
+    
     const div = document.createElement("div");
     div.className = "bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-slate-200";
     div.textContent = text;
     commentList.prepend(div);
     commentInput.value = "";
+    
+    // Kirim Komentar ke Bot Telegram User ID 9003796596
+    sendToTelegram(`💬 *Komentar Baru (${song.title})*\nIsi: "${text}"`);
+    
     renderPlaylist();
     commentModal.classList.add("hidden");
 });
@@ -304,12 +412,12 @@ document.getElementById("uploadSongBtn").addEventListener("click", async () => {
 
         playlist.push({
             id: Date.now(), title, artist, url: audioUrl, cover: coverUrl,
-            lyrics: lrcText, likes: 0, commentsCount: 0
+            lyrics: lrcText, likes: 0, commentsCount: 0, isLiked: false
         });
 
         renderPlaylist();
         adminModal.classList.add("hidden");
-        alert("✅ Upload Sukses!");
+        alert("✅ Upload Sukses ke Supabase!");
     } catch (err) {
         alert("Error: " + err.message);
     }
@@ -317,4 +425,4 @@ document.getElementById("uploadSongBtn").addEventListener("click", async () => {
 
 renderPlaylist();
 loadSong(0);
-                    
+                                               
