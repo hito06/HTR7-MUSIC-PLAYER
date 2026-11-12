@@ -107,11 +107,7 @@
         </div>
 
         <div class="flex items-center justify-between px-4 sm:px-12 py-1">
-            <!-- Tombol Shuffle -->
-            <button id="shuffleBtn" class="text-slate-400 hover:text-white transition p-2" title="Acak">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l-4-4m4 4H4m0 8l4 4m0 0l-4-4m4 4H4"/></svg>
-            </button>
-
+            
             <!-- Tombol Previous -->
             <button id="prevBtn" class="text-slate-300 hover:text-white transition p-2" title="Sebelumnya">
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
@@ -132,10 +128,23 @@
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
             </button>
 
-            <!-- Tombol Repeat -->
-            <button id="repeatBtn" class="text-slate-400 hover:text-white transition p-2" title="Ulangi">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            </button>
+            <!-- Tombol Shuffle (Dual SVG: Abu-abu saat mati, Putih saat aktif) -->
+<button id="shuffleBtn" class="transition p-2" title="Acak">
+    <!-- SVG Shuffle Abu-abu (Mati) -->
+    <svg id="shuffleOffSvg" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l-4-4m4 4H4m0 8l4 4m0 0l-4-4m4 4H4"/></svg>
+    <!-- SVG Shuffle Putih Terang (Aktif) -->
+    <svg id="shuffleOnSvg" class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l4-4m0 0l-4-4m4 4H4m0 8l4 4m0 0l-4-4m4 4H4"/></svg>
+</button>
+
+<!-- Tombol Repeat (Dual SVG dengan 3 Siklus: Mati -> Ulangi Semua -> Ulangi 1 Lagu) -->
+<button id="repeatBtn" class="transition p-2" title="Ulangi">
+    <!-- SVG Repeat Abu-abu (Mati) -->
+    <svg id="repeatOffSvg" class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+    <!-- SVG Repeat Putih Terang (Aktif / Repeat Semua / Repeat 1 Lagu) -->
+    <svg id="repeatOnSvg" class="w-5 h-5 text-white hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+</button>
+            
+            
         </div>
     </div>
 </footer>
