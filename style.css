@@ -1,7 +1,0 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-body { font-family: 'Plus Jakarta Sans', sans-serif; }
-@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-.vinyl-spinning { animation: spin 6s linear infinite; }
-.vinyl-paused { animation: spin 6s linear infinite; animation-play-state: paused; transition: transform 1s ease-out; }
-.custom-scrollbar::-webkit-scrollbar { width: 4px; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.4); border-radius: 4px; }
