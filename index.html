@@ -1,232 +1,172 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HTR-7 Music Player</title>
-    <!-- Tailwind CSS CDN -->
+    <title>HTR-7 Musik Cloud Engine</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
+            darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
-                        cyberdark: '#0a0910',
-                        cybersian: '#00f0ff',
-                        cyberpurple: '#9333ea',
-                        cyberpink: '#ec4899',
-                        darkpanel: '#12111a',
-                    },
-                    fontFamily: {
-                        orbitron: ['Inter', 'sans-serif'],
+                        cyber: {
+                            bg: '#05050a',
+                            card: '#0f0f1a',
+                            border: '#1f1f3a',
+                            cyan: '#00f0ff',
+                            magenta: '#ff0055',
+                            purple: '#9d00ff',
+                            neon: '#39ff14'
+                        }
                     }
                 }
             }
         }
     </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; background-color: #06050a; color: #f8fafc; }
-        .glass-panel { background: rgba(18, 17, 26, 0.85); backdrop-filter: blur(16px); border: 1px solid rgba(147, 51, 234, 0.2); }
-        .glow-sian { box-shadow: 0 0 20px rgba(0, 240, 255, 0.35); }
-        .glow-purple { box-shadow: 0 0 25px rgba(147, 51, 234, 0.4); }
-        @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        .spin-vinyl { animation: spinSlow 8s linear infinite; }
-        .paused-spin { animation-play-state: paused; }
-        ::-webkit-scrollbar { width: 4px; height: 4px; }
-        ::-webkit-scrollbar-track { background: #0a0910; }
-        ::-webkit-scrollbar-thumb { background: #9333ea; border-radius: 4px; }
+        body { font-family: 'Rajdhani', sans-serif; background-color: #05050a; color: #e2e8f0; }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .cyber-glow { box-shadow: 0 0 15px rgba(0, 240, 255, 0.3), inset 0 0 15px rgba(0, 240, 255, 0.1); }
+        .cyber-glow-magenta { box-shadow: 0 0 15px rgba(255, 0, 85, 0.3), inset 0 0 15px rgba(255, 0, 85, 0.1); }
+        .cyber-border { border: 1px solid rgba(0, 240, 255, 0.3); }
+        .cyber-border-magenta { border: 1px solid rgba(255, 0, 85, 0.3); }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .spin-vinyl { animation: spin 10s linear infinite; }
+        .paused { animation-play-state: paused; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col items-center justify-start p-3 sm:p-6 overflow-x-hidden">
+<body class="min-h-screen bg-cyber-bg flex flex-col justify-between selection:bg-cyber-cyan selection:text-black">
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed top-5 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-cybersian text-cybersian text-xs font-semibold shadow-xl transition-all duration-100 opacity-0 pointer-events-none transform -translate-y-4">
-        Notifikasi
-    </div>
-
-    <!-- Main Container -->
-    <main class="w-full max-w-md glass-panel rounded-3xl p-5 shadow-2xl relative flex flex-col items-center">
-        
-        <!-- Header -->
-        <div class="w-full flex items-center justify-between mb-4 pb-3 border-b border-slate-800/80 z-30 relative">
-            <div class="flex items-center gap-2.5">
-                <!-- Home Icon SVG -->
-                <div class="w-8 h-8 rounded-xl bg-slate-900/90 border border-slate-800 flex items-center justify-center text-cybersian shadow-sm">
-                    <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
-                    </svg>
-                </div>
-                <div>
-                    <h1 id="titleClick" onclick="handleTitleClick()" class="font-bold text-base sm:text-lg tracking-wider text-white uppercase cursor-pointer select-none">
-                        HTR 7 Musik
-                    </h1>
-                    <p class="text-[10px] text-cybersian uppercase font-mono tracking-widest">Cloud Engine</p>
-                </div>
+    <!-- Top Header -->
+    <header class="w-full border-b border-cyber-border bg-cyber-card/80 backdrop-blur-md sticky top-0 z-50 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded bg-gradient-to-br from-cyber-cyan to-cyber-magenta flex items-center justify-center cyber-glow">
+                <i class="fa-solid fa-bolt text-black text-lg"></i>
             </div>
-            
-            <div class="flex items-center gap-2">
-                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 border border-slate-800 text-[11px] text-slate-300">
-                    <span class="w-2 h-2 rounded-full bg-cybersian animate-ping"></span>
-                    <span class="font-medium">Online</span>
-                </div>
-                <!-- Admin Button (Hidden by default, unlocked after 5 clicks) -->
-                <button id="adminBtn" type="button" onclick="openAdminModal()" class="hidden px-2.5 py-1 rounded-full bg-cyberpurple/20 border border-cyberpurple text-cyberpurple text-[11px] font-bold hover:bg-cyberpurple/30 transition cursor-pointer">
-                    Admin
-                </button>
+            <div>
+                <h1 class="font-orbitron font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyber-cyan to-cyber-magenta tracking-wider text-base md:text-lg">HTR-7 MUSIC</h1>
+                <p class="text-[10px] text-cyan-400 tracking-widest font-mono">CLOUD ENGINE v3.0</p>
             </div>
         </div>
+        <div class="flex items-center space-x-2">
+            <button onclick="openModal('adminModal')" class="px-3 py-1.5 rounded cyber-border text-xs font-orbitron text-cyber-cyan hover:bg-cyber-cyan/10 transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-gear"></i>
+                <span class="hidden sm:inline">Admin</span>
+            </button>
+            <button onclick="openModal('eqModal')" class="px-3 py-1.5 rounded cyber-border-magenta text-xs font-orbitron text-cyber-magenta hover:bg-cyber-magenta/10 transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-sliders"></i>
+                <span class="hidden sm:inline">EQ</span>
+            </button>
+        </div>
+    </header>
 
-        <!-- Vinyl & Cover Art Container -->
-        <div class="relative w-52 h-52 sm:w-60 sm:h-60 flex items-center justify-center my-2 pointer-events-none">
-            <!-- Outer Vinyl Grooves / Black Disc -->
-            <div id="vinylDisc" class="absolute w-52 h-52 sm:w-60 sm:h-60 rounded-full bg-gradient-to-tr from-slate-950 via-slate-900 to-slate-950 border-4 border-slate-800/90 shadow-2xl flex items-center justify-center spin-vinyl paused-spin">
-                <div class="absolute inset-2 rounded-full border border-slate-800/60 pointer-events-none"></div>
-                <div class="absolute inset-5 rounded-full border border-slate-800/40 pointer-events-none"></div>
-                <div class="absolute inset-8 rounded-full border border-slate-800/20 pointer-events-none"></div>
+    <!-- Main Container -->
+    <main class="flex-1 max-w-4xl w-full mx-auto p-4 flex flex-col justify-center items-center space-y-6">
+
+        <!-- Vinyl & Visualizer Section -->
+        <div class="relative w-full max-w-md aspect-square flex items-center justify-center">
+            <div class="absolute inset-0 rounded-full border border-cyber-cyan/40 cyber-glow animate-pulse"></div>
+            
+            <div id="vinylRecord" class="w-64 h-64 md:w-72 md:h-72 rounded-full bg-neutral-900 border-4 border-cyber-border flex items-center justify-center shadow-2xl spin-vinyl paused relative overflow-hidden">
+                <div class="absolute inset-4 rounded-full border border-neutral-800"></div>
+                <div class="absolute inset-10 rounded-full border border-neutral-800"></div>
+                <div class="absolute inset-16 rounded-full border border-neutral-800"></div>
+                <div class="absolute inset-22 rounded-full border border-neutral-800"></div>
                 
-                <!-- Center CD Cover Art filling ~90% of the vinyl disc -->
-                <div class="relative w-42 h-42 sm:w-48 sm:h-48 rounded-full overflow-hidden border-2 border-cybersian/60 shadow-inner z-10 flex items-center justify-center bg-slate-950 pointer-events-none">
-                    <img id="coverImg" src="https://placehold.co/300x300/12111a/9333ea?text=HTR-7" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/300x300/12111a/9333ea?text=HTR-7'">
-                    <!-- Center Spindle Hole -->
-                    <div class="absolute w-4 h-4 rounded-full bg-slate-950 border border-slate-700 shadow-inner z-20"></div>
+                <div class="w-24 h-24 rounded-full bg-gradient-to-br from-cyber-cyan/80 to-cyber-magenta/80 flex items-center justify-center border-2 border-white/20 z-10">
+                    <div class="w-6 h-6 rounded-full bg-cyber-bg border-2 border-cyber-cyan flex items-center justify-center">
+                        <div class="w-1.5 h-1.5 rounded-full bg-cyber-magenta animate-ping"></div>
+                    </div>
                 </div>
+            </div>
+
+            <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                <canvas id="audioVisualizer" class="w-full h-full opacity-80"></canvas>
             </div>
         </div>
 
         <!-- Song Info -->
-        <div class="text-center w-full my-3">
-            <h2 id="songTitle" class="font-orbitron font-bold text-base sm:text-lg text-white truncate px-4">Memuat Lagu...</h2>
-            <p id="songArtist" class="text-xs text-slate-400 mt-0.5 truncate px-4">Silakan tunggu</p>
+        <div class="text-center space-y-1 w-full px-4">
+            <h2 id="songTitle" class="font-orbitron font-bold text-lg md:text-xl text-cyber-cyan truncate">Cybernetic Symphony</h2>
+            <p id="songArtist" class="text-xs text-neutral-400 font-mono tracking-wider">HITORIKKO // CLOUD STREAM</p>
         </div>
 
-        <!-- Secondary Action Buttons -->
-        <div class="grid grid-cols-4 gap-2 w-full mb-3 z-30 relative">
-            <button id="likeBtn" type="button" onclick="toggleLike()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-cybersian/50 text-slate-300 text-xs transition cursor-pointer">
-                <svg id="likeIconSvg" class="w-4 h-4 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                </svg>
-                <span id="likeCount" class="pointer-events-none">0</span>
-            </button>
-            <button type="button" onclick="toggleLyricsDropdown()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-cyberpurple/50 text-slate-300 hover:text-cyberpurple text-xs transition cursor-pointer">
-                <svg class="w-4 h-4 text-cyberpurple pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 100-6 3 3 0 000 6z"/>
-                </svg>
-                <span class="pointer-events-none">Lirik</span>
-            </button>
-            <button type="button" onclick="openCommentsModal()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-cybersian/50 text-slate-300 hover:text-cybersian text-xs transition cursor-pointer">
-                <svg class="w-4 h-4 text-cybersian pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
-                </svg>
-                <span class="pointer-events-none">Komen</span>
-            </button>
-            <button type="button" onclick="openEqModal()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-cyberpurple/50 text-slate-300 hover:text-cyberpurple text-xs transition cursor-pointer">
-                <svg class="w-4 h-4 text-cyberpurple pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
-                </svg>
-                <span class="pointer-events-none">EQ</span>
-            </button>
-        </div>
+        <!-- Player Controls -->
+        <div class="w-full max-w-md bg-cyber-card/90 cyber-border rounded-xl p-4 space-y-4 backdrop-blur-md shadow-xl">
+            <div class="space-y-1">
+                <div class="flex justify-between text-[11px] font-mono text-neutral-400">
+                    <span id="currentTime">0:00</span>
+                    <span id="duration">0:00</span>
+                </div>
+                <input type="range" id="progressBar" value="0" min="0" max="100" class="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-cyber-cyan">
+            </div>
 
-        <!-- Dropdown Lirik -->
-        <div id="lyricsDropdown" class="w-full bg-slate-950/95 rounded-2xl border border-slate-800/90 p-3 mb-3 hidden max-h-24 overflow-y-auto z-30 relative">
-            <div id="lyricsLines" class="text-xs text-slate-300 text-center leading-relaxed space-y-1">
-                No Lirik
+            <div class="flex items-center justify-center space-x-6">
+                <button id="shuffleBtn" class="text-neutral-400 hover:text-cyber-cyan transition"><i class="fa-solid fa-shuffle text-sm"></i></button>
+                <button id="prevBtn" class="text-white hover:text-cyber-cyan transition text-lg"><i class="fa-solid fa-backward-step"></i></button>
+                <button id="playPauseBtn" class="w-14 h-14 rounded-full bg-gradient-to-r from-cyber-cyan to-cyber-magenta text-black flex items-center justify-center text-xl shadow-lg hover:scale-105 transition transform active:scale-95">
+                    <i id="playIcon" class="fa-solid fa-play ml-0.5"></i>
+                </button>
+                <button id="nextBtn" class="text-white hover:text-cyber-cyan transition text-lg"><i class="fa-solid fa-forward-step"></i></button>
+                <button id="repeatBtn" class="text-neutral-400 hover:text-cyber-cyan transition"><i class="fa-solid fa-repeat text-sm"></i></button>
             </div>
         </div>
 
-        <!-- Visualizer Canvas -->
-        <div class="w-full h-16 bg-slate-950/90 rounded-2xl border border-slate-800/80 mb-3 overflow-hidden flex items-center justify-center pointer-events-none relative shadow-inner">
-            <canvas id="visualizerCanvas" class="w-full h-full"></canvas>
-        </div>
-
-        <!-- Progress Bar -->
-        <div class="w-full mb-3 z-30 relative">
-            <input type="range" id="progressBar" value="0" min="0" max="100" class="w-full accent-cybersian cursor-pointer h-1.5 bg-slate-800 rounded-lg">
-            <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-mono">
-                <span id="currentTime">00:00</span>
-                <span id="durationTime">00:00</span>
-            </div>
-        </div>
-
-        <!-- Primary Playback Controls -->
-        <div class="flex items-center justify-between w-full px-2 mb-3 z-30 relative">
-            <!-- Shuffle -->
-            <button type="button" onclick="toggleShuffle()" id="shuffleBtn" class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-500 transition cursor-pointer flex items-center justify-center w-10 h-10" title="Shuffle">
-                <svg id="shuffleIconSvg" class="w-5 h-5 text-slate-500 pointer-events-none transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>
-                </svg>
-            </button>
-
-            <!-- Previous -->
-            <button type="button" onclick="prevSong()" class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-white shadow-md cursor-pointer flex items-center justify-center w-11 h-11">
-                <svg class="w-5 h-5 text-white pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"/>
-                </svg>
-            </button>
-
-            <!-- Play / Pause -->
-            <button type="button" onclick="togglePlay()" id="playPauseBtn" class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyberpurple via-blue-600 to-cybersian flex items-center justify-center text-white glow-sian transition-all hover:scale-105 active:scale-95 shadow-lg cursor-pointer">
-                <svg id="playIcon" class="w-7 h-7 ml-0.5 text-white pointer-events-none" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z"/>
-                </svg>
-                <svg id="pauseIcon" class="w-7 h-7 text-white hidden pointer-events-none" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
-                </svg>
-            </button>
-
-            <!-- Next -->
-            <button type="button" onclick="nextSong()" class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 text-white shadow-md cursor-pointer flex items-center justify-center w-11 h-11">
-                <svg class="w-5 h-5 text-white pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
-                </svg>
-            </button>
-
-            <!-- Repeat -->
-            <button type="button" onclick="toggleRepeat()" id="repeatBtn" class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 text-slate-500 transition cursor-pointer flex items-center justify-center w-10 h-10 relative" title="Repeat">
-                <svg id="repeatIconSvg" class="w-5 h-5 text-slate-500 pointer-events-none transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 12v1a3 3 0 003 3h13m0 0l-3-3m3 3l-3 3M20 12v-1a3 3 0 00-3-3H4m0 0l3 3m-3-3l3-3"/>
-                </svg>
-                <span id="repeatBadge" class="absolute -top-1 -right-1 text-[9px] font-bold text-slate-950 bg-cybersian px-1 rounded-full hidden pointer-events-none">1</span>
-            </button>
-        </div>
-
-        <!-- Bottom Controls: Playlist Dropdown Toggle -->
-        <div class="flex items-center justify-start w-full pt-2 border-t border-slate-800/80 z-30 relative">
-            <button type="button" onclick="togglePlaylistDropdown()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-cybersian/50 text-slate-200 text-xs font-medium transition cursor-pointer">
-                <svg class="w-4 h-4 text-cybersian pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-                <span id="playlistCountBadge" class="pointer-events-none">Playlist (0)</span>
+        <!-- Commentary Box -->
+        <div class="w-full max-w-md flex space-x-2">
+            <input type="text" id="commentInput" placeholder="Kirim komentar atau pesan ke sistem..." class="flex-1 bg-cyber-card cyber-border rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-cyber-cyan">
+            <button onclick="sendComment()" class="px-4 py-2 bg-cyber-cyan text-black font-orbitron font-bold text-xs rounded-lg hover:bg-cyan-300 transition shadow-md">
+                <i class="fa-solid fa-paper-plane"></i>
             </button>
         </div>
     </main>
 
-    <!-- Playlist Dropdown -->
-    <div id="playlistDropdown" class="w-full max-w-md bg-slate-950/95 rounded-2xl border border-slate-800 p-2.5 mb-3 hidden max-h-48 overflow-y-auto z-40 relative">
-        <div id="playlistContainer" class="space-y-1.5"></div>
-    </div>
+    <!-- Footer -->
+    <footer class="w-full border-t border-cyber-border py-3 text-center text-[10px] font-mono text-neutral-500">
+        HTR-7 CLOUD ENGINE &copy; 2026 // ALL RIGHTS RESERVED
+    </footer>
 
-    <audio id="audioPlayer"></audio>
-
-    <!-- Comments Modal -->
-    <div id="commentsModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden" onclick="handleModalBackdropClick(event, 'commentsModal')">
-        <div class="w-full max-w-md glass-panel rounded-3xl p-6 border border-cyberpurple/40 shadow-2xl relative max-h-[80vh] flex flex-col" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-                <h3 class="font-orbitron font-bold text-md text-white">Komentar Cyberpunk</h3>
-                <button type="button" onclick="closeCommentsModal()" class="p-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
-                    <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+    <!-- Admin Modal (Dilengkapi Form Upload Cloudinary) -->
+    <div id="adminModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-cyber-card cyber-border rounded-2xl w-full max-w-md p-6 space-y-4 relative shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center border-b border-cyber-border pb-3">
+                <h3 class="font-orbitron font-bold text-cyber-cyan text-sm">Admin</h3>
+                <button onclick="closeModal('adminModal')" class="text-neutral-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <div id="commentsList" class="flex-1 overflow-y-auto space-y-3 mb-4 pr-1"></div>
-            <div class="flex gap-2">
-                <input type="text" id="commentInput" placeholder="Tulis komentar..." class="flex-1 p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 text-xs">
-                <button type="button" onclick="addComment()" class="px-4 py-2.5 rounded-xl bg-cyberpurple text-white text-xs font-bold hover:opacity-90 cursor-pointer">Kirim</button>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[11px] font-mono text-neutral-400 mb-1">Cloudinary Cloud Name</label>
+                    <input type="text" id="cloudNameInput" value="htr7-music" readonly class="w-full bg-neutral-900 cyber-border rounded px-3 py-2 text-xs text-neutral-300 font-mono">
+                </div>
+                
+                <!-- Form Upload Lagu ke Cloudinary -->
+                <div class="border-t border-cyber-border pt-3 space-y-3">
+                    <h4 class="font-orbitron text-xs text-cyber-magenta font-bold">Upload Musik Baru ke Cloud</h4>
+                    <div>
+                        <label class="block text-[10px] font-mono text-neutral-400 mb-1">Judul Lagu</label>
+                        <input type="text" id="uploadTitle" placeholder="Contoh: Cyber Anthem" class="w-full bg-neutral-900 cyber-border rounded px-3 py-2 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-mono text-neutral-400 mb-1">File Audio (.mp3)</label>
+                        <input type="file" id="audioFileInput" accept="audio/*" class="w-full text-xs text-neutral-400 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-orbitron file:bg-cyber-cyan file:text-black hover:file:bg-cyan-300 cursor-pointer">
+                    </div>
+                    <button onclick="uploadAudioToCloudinary()" id="uploadBtn" class="w-full py-2.5 bg-gradient-to-r from-cyber-cyan to-cyber-magenta text-black font-orbitron font-bold text-xs rounded-lg hover:opacity-90 transition">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Upload ke Cloudinary
+                    </button>
+                    <p id="uploadStatus" class="text-[10px] font-mono text-center text-cyber-neon hidden"></p>
+                </div>
+
+                <button onclick="closeModal('adminModal')" class="w-full py-2 bg-neutral-800 text-white font-orbitron text-xs rounded-lg hover:bg-neutral-700 transition">Tutup Panel</button>
             </div>
         </div>
     </div>
-
-      <!-- EQ Modal -->
+    
+<!-- EQ Modal -->
     <div id="eqModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-cyber-card cyber-border-magenta rounded-2xl w-full max-w-md p-6 space-y-4 relative shadow-2xl">
             <div class="flex justify-between items-center border-b border-cyber-border-magenta pb-3">
