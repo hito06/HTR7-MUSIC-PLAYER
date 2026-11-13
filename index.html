@@ -226,663 +226,181 @@
         </div>
     </div>
 
-    <!-- Equalizer Modal -->
-    <div id="eqModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden" onclick="handleModalBackdropClick(event, 'eqModal')">
-        <div class="w-full max-w-sm glass-panel rounded-3xl p-6 border border-cyberpurple/40 shadow-2xl relative" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
-                <h3 class="font-orbitron font-bold text-md text-white">Cyber Equalizer</h3>
-                <button type="button" onclick="closeEqModal()" class="p-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
-                    <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
+      <!-- EQ Modal -->
+    <div id="eqModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-cyber-card cyber-border-magenta rounded-2xl w-full max-w-md p-6 space-y-4 relative shadow-2xl">
+            <div class="flex justify-between items-center border-b border-cyber-border-magenta pb-3">
+                <h3 class="font-orbitron font-bold text-cyber-magenta text-sm">Multi-Band Equalizer</h3>
+                <button onclick="closeModal('eqModal')" class="text-neutral-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
-            <div class="space-y-4 py-2">
-                <div>
-                    <div class="flex justify-between text-xs text-slate-300 mb-1"><span>Bass Boost</span><span id="bassVal">+4 dB</span></div>
-                    <input type="range" min="-10" max="20" value="4" class="w-full accent-cyberpurple" oninput="document.getElementById('bassVal').innerText = this.value + ' dB'">
-                </div>
-                <div>
-                    <div class="flex justify-between text-xs text-slate-300 mb-1"><span>Mid Range</span><span id="midVal">0 dB</span></div>
-                    <input type="range" min="-10" max="20" value="0" class="w-full accent-cyberpurple" oninput="document.getElementById('midVal').innerText = this.value + ' dB'">
-                </div>
-                <div>
-                    <div class="flex justify-between text-xs text-slate-300 mb-1"><span>Treble</span><span id="trebleVal">+6 dB</span></div>
-                    <input type="range" min="-10" max="20" value="6" class="w-full accent-cyberpurple" oninput="document.getElementById('trebleVal').innerText = this.value + ' dB'">
-                </div>
-                <div>
-                    <div class="flex justify-between text-xs text-slate-300 mb-1"><span>Volume Boost (Gain)</span><span id="boostVal">1.0x</span></div>
-                    <input type="range" min="1" max="2.5" step="0.1" value="1.0" class="w-full accent-cybersian" oninput="updateVolumeBoost(this.value)">
-                </div>
+            <div class="grid grid-cols-5 gap-2 py-4">
+                <div class="flex flex-col items-center space-y-2"><input type="range" min="-10" max="10" value="0" class="h-32 accent-cyber-magenta cursor-pointer" orient="vertical"><span class="text-[10px] font-mono text-neutral-400">60Hz</span></div>
+                <div class="flex flex-col items-center space-y-2"><input type="range" min="-10" max="10" value="0" class="h-32 accent-cyber-magenta cursor-pointer" orient="vertical"><span class="text-[10px] font-mono text-neutral-400">230Hz</span></div>
+                <div class="flex flex-col items-center space-y-2"><input type="range" min="-10" max="10" value="0" class="h-32 accent-cyber-magenta cursor-pointer" orient="vertical"><span class="text-[10px] font-mono text-neutral-400">910Hz</span></div>
+                <div class="flex flex-col items-center space-y-2"><input type="range" min="-10" max="10" value="0" class="h-32 accent-cyber-magenta cursor-pointer" orient="vertical"><span class="text-[10px] font-mono text-neutral-400">4kHz</span></div>
+                <div class="flex flex-col items-center space-y-2"><input type="range" min="-10" max="10" value="0" class="h-32 accent-cyber-magenta cursor-pointer" orient="vertical"><span class="text-[10px] font-mono text-neutral-400">14kHz</span></div>
             </div>
+            <button onclick="closeModal('eqModal')" class="w-full py-2.5 bg-cyber-magenta text-black font-orbitron font-bold text-xs rounded-lg hover:opacity-90 transition">Terapkan EQ</button>
         </div>
     </div>
 
-    <!-- Admin & Upload Modal -->
-    <div id="adminModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden" onclick="handleModalBackdropClick(event, 'adminModal')">
-        <div class="w-full max-w-lg glass-panel rounded-3xl p-6 border border-cyberpink/40 shadow-2xl relative max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-cyberpink/20 flex items-center justify-center text-cyberpink font-bold">A</div>
-                    <h3 class="font-orbitron font-bold text-lg text-white">Admin</h3>
-                </div>
-                <button type="button" onclick="closeAdminModal()" class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
-                    <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-                </button>
-            </div>
+    <!-- Audio Element -->
+    <audio id="audioElement" src="https://res.cloudinary.com/htr7-music/video/upload/v1/sample.mp3" crossorigin="anonymous"></audio>
 
-            <!-- Upload Form -->
-            <form id="uploadForm" onsubmit="handleUpload(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 uppercase font-orbitron mb-1.5">1. File Musik (MP3 / WAV)</label>
-                    <input type="file" id="audioFileInput" accept="audio/*" required class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-xs file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cyberpurple file:text-white cursor-pointer">
-                    <p class="text-[10px] text-slate-400 mt-1">Judul & Artis otomatis diambil dari nama file</p>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 uppercase font-orbitron mb-1.5">2. Upload Cover CD (Opsional)</label>
-                    <input type="file" id="coverFileInput" accept="image/*" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-xs file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-fuchsia-600 file:text-white cursor-pointer">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-300 uppercase font-orbitron mb-1.5">3. Upload Lirik (.lrc / Opsional)</label>
-                    <input type="file" id="lyricsFileInput" accept=".lrc,text/plain" class="w-full p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-xs file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cyberpink file:text-white cursor-pointer">
-                </div>
-
-                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyberpurple via-fuchsia-600 to-cyberpink text-white font-bold text-xs uppercase font-orbitron glow-purple hover:opacity-90 transition cursor-pointer">
-                    Upload & Tambah ke Playlist
-                </button>
-            </form>
-
-            <div class="mt-6 pt-4 border-t border-slate-800">
-                <h4 class="font-orbitron font-bold text-xs text-slate-300 uppercase mb-3">Kelola / Hapus Lagu Playlist</h4>
-                <div id="adminSongListContainer" class="space-y-2 max-h-48 overflow-y-auto pr-1"></div>
-            </div>
-
-            <div class="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center">
-                <span class="text-xs text-slate-400">Status Admin: <strong class="text-cyberpurple">Aktif</strong></span>
-                <div class="flex gap-2">
-                    <button type="button" onclick="logoutAdmin()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-red-400 text-xs font-semibold hover:bg-slate-800 transition cursor-pointer">Keluar Admin</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- JavaScript Application Logic -->
     <script>
-        let audio = document.getElementById('audioPlayer');
-        let playPauseBtn = document.getElementById('playPauseBtn');
-        let playIcon = document.getElementById('playIcon');
-        let pauseIcon = document.getElementById('pauseIcon');
-        let vinylDisc = document.getElementById('vinylDisc');
-        let coverImg = document.getElementById('coverImg');
-        let songTitle = document.getElementById('songTitle');
-        let songArtist = document.getElementById('songArtist');
-        let progressBar = document.getElementById('progressBar');
-        let currentTimeEl = document.getElementById('currentTime');
-        let durationTimeEl = document.getElementById('durationTime');
-        let likeCountEl = document.getElementById('likeCount');
-        let likeIconSvg = document.getElementById('likeIconSvg');
-        let lyricsDropdown = document.getElementById('lyricsDropdown');
-        let lyricsLines = document.getElementById('lyricsLines');
-        let playlistDropdown = document.getElementById('playlistDropdown');
-        let adminBtn = document.getElementById('adminBtn');
-        
-        let titleClickCount = 0;
-        let isAdminUnlocked = localStorage.getItem('htr7_admin') === 'true';
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        const audio = document.getElementById('audioElement');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playIcon = document.getElementById('playIcon');
+        const vinylRecord = document.getElementById('vinylRecord');
+        const progressBar = document.getElementById('progressBar');
+        const currentTimeEl = document.getElementById('currentTime');
+        const durationEl = document.getElementById('duration');
+
         let isPlaying = false;
-        let shuffleMode = 0;
-        let repeatMode = 0;
-        let currentIndex = 0;
+        let audioCtx, analyser, dataArray, source;
 
-        // Permanent Credentials Embedded
-        let tgToken = '9003796596:AAEJeijNYKP3ujTkrqRIZve6uoiEUkfCBBs';
-        let tgChatId = '7281711738';
-        let cloudinaryCloudName = 'htr7-music';
-
-        let playlist = JSON.parse(localStorage.getItem('htr7_playlist')) || [
-            {
-                title: "Cyberpunk Genesis",
-                artist: "HTR-7 Sound",
-                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
-                cover: "https://placehold.co/300x300/12111a/00f0ff?text=Genesis",
-                lyrics: "[00:00] HTR 7 Musik Cloud Engine\n[00:05] Cyberpunk Genesis\n[00:15] Neon lights and digital dreams...",
-                likes: 12,
-                isLiked: false,
-                comments: [{ text: "Lagu mantap bro!", time: "12:00" }]
-            },
-            {
-                title: "Neural Overdrive",
-                artist: "Cloud Runner",
-                src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
-                cover: "https://placehold.co/300x300/12111a/9333ea?text=Overdrive",
-                lyrics: "",
-                likes: 8,
-                isLiked: false,
-                comments: []
-            }
-        ];
-
-        window.onload = function() {
-            if (isAdminUnlocked) {
-                adminBtn.classList.remove('hidden');
-            }
-            if (playlist.length > 0) {
-                loadSong(currentIndex);
-            }
-            setupVisualizer();
-            
-            audio.addEventListener('timeupdate', () => {
-                updateProgress();
-                syncLrcLyrics();
-            });
-            audio.addEventListener('ended', handleSongEnd);
-            audio.addEventListener('loadedmetadata', () => {
-                durationTimeEl.innerText = formatTime(audio.duration);
-            });
-
-            progressBar.addEventListener('input', (e) => {
-                if (audio.duration) {
-                    audio.currentTime = (e.target.value / 100) * audio.duration;
-                }
-            });
-        };
-
-        function handleTitleClick() {
-            titleClickCount++;
-            if (titleClickCount >= 5) {
-                titleClickCount = 0;
-                isAdminUnlocked = !isAdminUnlocked;
-                localStorage.setItem('htr7_admin', isAdminUnlocked);
-                if (isAdminUnlocked) {
-                    adminBtn.classList.remove('hidden');
-                    showToast("🔓 Admin Terbuka!");
-                } else {
-                    adminBtn.classList.add('hidden');
-                    showToast("🔒 Admin Ditutup");
-                }
-            }
-        }
-
-        function showToast(msg) {
-            let toast = document.getElementById('toast');
-            toast.innerText = msg;
-            toast.classList.remove('opacity-0', '-translate-y-4');
-            toast.classList.add('opacity-100', 'translate-y-0');
-            setTimeout(() => {
-                toast.classList.remove('opacity-100', 'translate-y-0');
-                toast.classList.add('opacity-0', '-translate-y-4');
-            }, 700);
-        }
-
-        function loadSong(index) {
-            if (playlist.length === 0) return;
-            currentIndex = index;
-            let song = playlist[currentIndex];
-            audio.src = song.src;
-            songTitle.innerText = song.title;
-            songArtist.innerText = song.artist;
-            coverImg.src = song.cover;
-            likeCountEl.innerText = song.likes || 0;
-            
-            if (song.isLiked) {
-                likeIconSvg.setAttribute('fill', 'currentColor');
-                likeIconSvg.classList.add('text-cyberpurple');
-                likeIconSvg.classList.remove('text-slate-400');
-            } else {
-                likeIconSvg.setAttribute('fill', 'none');
-                likeIconSvg.classList.remove('text-cyberpurple');
-                likeIconSvg.classList.add('text-slate-400');
-            }
-
-            parseLrcLyrics(song.lyrics);
-            updatePlaylistUI();
-        }
-
-        function togglePlay() {
-            if (playlist.length === 0) return;
+        playPauseBtn.addEventListener('click', () => {
+            if (!audioCtx) { initVisualizer(); }
             if (isPlaying) {
                 audio.pause();
-                isPlaying = false;
-                playIcon.classList.remove('hidden');
-                pauseIcon.classList.add('hidden');
-                vinylDisc.classList.add('paused-spin');
+                playIcon.classList.remove('fa-pause'); playIcon.classList.add('fa-play');
+                vinylRecord.classList.add('paused');
             } else {
                 audio.play().catch(e => console.log(e));
-                isPlaying = true;
-                playIcon.classList.add('hidden');
-                pauseIcon.classList.remove('hidden');
-                vinylDisc.classList.remove('paused-spin');
+                playIcon.classList.remove('fa-play'); playIcon.classList.add('fa-pause');
+                vinylRecord.classList.remove('paused');
             }
-        }
+            isPlaying = !isPlaying;
+        });
 
-        function prevSong() {
-            if (playlist.length === 0) return;
-            currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
-            loadSong(currentIndex);
-            if (isPlaying) audio.play();
-        }
+        function initVisualizer() {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioCtx.createAnalyser();
+            source = audioCtx.createMediaElementSource(audio);
+            source.connect(analyser);
+            analyser.connect(audioCtx.destination);
+            analyser.fftSize = 64;
+            const bufferLength = analyser.frequencyBinCount;
+            dataArray = new Uint8Array(bufferLength);
 
-        function nextSong() {
-            if (playlist.length === 0) return;
-            if (shuffleMode === 1) {
-                currentIndex = Math.floor(Math.random() * playlist.length);
-            } else {
-                currentIndex = (currentIndex + 1) % playlist.length;
-            }
-            loadSong(currentIndex);
-            if (isPlaying) audio.play();
-        }
-
-        // Visualizer rainbow gradient spectrum with particle dots matching reference image
-        function setupVisualizer() {
-            const canvas = document.getElementById('visualizerCanvas');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            
-            function resizeCanvas() {
-                canvas.width = canvas.parentElement.clientWidth;
-                canvas.height = canvas.parentElement.clientHeight;
-            }
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
+            const canvas = document.getElementById('audioVisualizer');
+            const canvasCtx = canvas.getContext('2d');
 
             function draw() {
                 requestAnimationFrame(draw);
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                analyser.getByteFrequencyData(dataArray);
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+                const width = canvas.width, height = canvas.height;
+                canvasCtx.clearRect(0, 0, width, height);
 
-                let width = canvas.width;
-                let height = canvas.height;
-                let bars = 96;
-                let barWidth = width / bars;
-                let centerY = height / 2;
-
-                for (let i = 0; i < bars; i++) {
-                    let h;
-                    if (isPlaying) {
-                        let envelope = Math.sin((i / bars) * Math.PI);
-                        let wave = Math.sin(Date.now() * 0.025 + i * 0.25) * Math.cos(Date.now() * 0.015 - i * 0.1);
-                        h = Math.max(3, Math.abs(wave) * (height * 0.45) * (0.3 + 0.7 * envelope) + Math.random() * 4);
-                    } else {
-                        let envelope = Math.sin((i / bars) * Math.PI);
-                        h = Math.max(2, envelope * 8 + Math.sin(i * 0.5) * 3);
-                    }
-
-                    let x = i * barWidth;
-                    let ratio = i / bars;
-                    let color = '#00f0ff';
-                    if (ratio < 0.2) color = '#10b981';
-                    else if (ratio < 0.4) color = '#eab308';
-                    else if (ratio < 0.65) color = '#ef4444';
-                    else if (ratio < 0.85) color = '#d946ef';
-                    else color = '#6366f1';
-
-                    ctx.fillStyle = color;
-                    let topY = centerY - h;
-                    let barH = h * 2;
-
-                    ctx.fillRect(x + 0.2, topY, Math.max(0.8, barWidth - 1.2), barH);
-
-                    if (h > (height * 0.25) && (i % 3 === 0)) {
-                        let particleOffsetY = (Math.sin(Date.now() * 0.02 + i) > 0 ? 1 : -1) * (h + Math.random() * 8 + 4);
-                        ctx.beginPath();
-                        ctx.arc(x + barWidth / 2, centerY + particleOffsetY, Math.random() * 1.5 + 1, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
+                const barWidth = 2;
+                let x = (width / 2) - (bufferLength * (barWidth + 2) / 2);
+                for (let i = 0; i < bufferLength; i++) {
+                    const barHeight = (dataArray[i] / 255) * (height / 2.5);
+                    canvasCtx.fillStyle = '#00f0ff';
+                    canvasCtx.fillRect(x, height / 2 - barHeight / 2, barWidth, barHeight);
+                    x += barWidth + 2;
                 }
             }
             draw();
         }
 
-        function toggleShuffle() {
-            shuffleMode = shuffleMode === 0 ? 1 : 0;
-            let btn = document.getElementById('shuffleBtn');
-            let svg = document.getElementById('shuffleIconSvg');
-            if (shuffleMode === 1) {
-                btn.classList.add('border-cybersian', 'text-cybersian');
-                btn.style.boxShadow = '0 0 12px rgba(0, 240, 255, 0.4)';
-                svg.classList.add('text-cybersian');
-                svg.classList.remove('text-slate-500');
-                showToast("Shuffle Aktif");
-            } else {
-                btn.classList.remove('border-cybersian', 'text-cybersian');
-                btn.style.boxShadow = 'none';
-                svg.classList.remove('text-cybersian');
-                svg.classList.add('text-slate-500');
-                showToast("Shuffle Mati");
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                progressBar.value = (audio.currentTime / audio.duration) * 100;
+                currentTimeEl.textContent = formatTime(audio.currentTime);
+                durationEl.textContent = formatTime(audio.duration);
             }
-        }
+        });
 
-        function toggleRepeat() {
-            repeatMode = (repeatMode + 1) % 3;
-            let btn = document.getElementById('repeatBtn');
-            let svg = document.getElementById('repeatIconSvg');
-            let badge = document.getElementById('repeatBadge');
-            
-            if (repeatMode === 0) {
-                btn.classList.remove('border-cybersian', 'text-cybersian');
-                btn.style.boxShadow = 'none';
-                svg.classList.remove('text-cybersian');
-                svg.classList.add('text-slate-500');
-                badge.classList.add('hidden');
-                showToast("Ulangi Mati");
-            } else if (repeatMode === 1) {
-                btn.classList.add('border-cybersian', 'text-cybersian');
-                btn.style.boxShadow = '0 0 12px rgba(0, 240, 255, 0.4)';
-                svg.classList.add('text-cybersian');
-                svg.classList.remove('text-slate-500');
-                badge.classList.add('hidden');
-                showToast("Ulangi Semua Lagu");
-            } else if (repeatMode === 2) {
-                btn.classList.add('border-cybersian', 'text-cybersian');
-                badge.classList.remove('hidden');
-                showToast("Ulangi Satu Lagu");
-            }
-        }
-
-        function toggleLike() {
-            if (playlist.length === 0) return;
-            const song = playlist[currentIndex];
-            song.isLiked = !song.isLiked;
-            song.likes = song.isLiked ? (song.likes + 1) : Math.max(0, song.likes - 1);
-            likeCountEl.innerText = song.likes;
-            
-            if (song.isLiked) {
-                likeIconSvg.setAttribute('fill', 'currentColor');
-                likeIconSvg.classList.add('text-cyberpurple');
-                likeIconSvg.classList.remove('text-slate-400');
-                showToast("Disukai");
-                sendTelegramMessage(`❤️ Lagu disukai: ${song.title} - ${song.artist}`);
-            } else {
-                likeIconSvg.setAttribute('fill', 'none');
-                likeIconSvg.classList.remove('text-cyberpurple');
-                likeIconSvg.classList.add('text-slate-400');
-                showToast("Batal suka");
-            }
-            localStorage.setItem('htr7_playlist', JSON.stringify(playlist));
-            updatePlaylistUI();
-        }
-
-        function toggleLyricsDropdown() {
-            if (lyricsDropdown.classList.contains('hidden')) {
-                lyricsDropdown.classList.remove('hidden');
-            } else {
-                lyricsDropdown.classList.add('hidden');
-            }
-        }
-
-        function togglePlaylistDropdown() {
-            if (playlistDropdown.classList.contains('hidden')) {
-                playlistDropdown.classList.remove('hidden');
-                updatePlaylistUI();
-            } else {
-                playlistDropdown.classList.add('hidden');
-            }
-        }
-
-        function openCommentsModal() {
-            document.getElementById('commentsModal').classList.remove('hidden');
-            renderComments();
-        }
-
-        function closeCommentsModal() {
-            document.getElementById('commentsModal').classList.add('hidden');
-        }
-
-        function openEqModal() {
-            document.getElementById('eqModal').classList.remove('hidden');
-        }
-
-        function closeEqModal() {
-            document.getElementById('eqModal').classList.add('hidden');
-        }
-
-        function openAdminModal() {
-            document.getElementById('adminModal').classList.remove('hidden');
-            renderAdminSongList();
-        }
-
-        function closeAdminModal() {
-            document.getElementById('adminModal').classList.add('hidden');
-        }
-
-        function logoutAdmin() {
-            isAdminUnlocked = false;
-            localStorage.setItem('htr7_admin', 'false');
-            adminBtn.classList.add('hidden');
-            closeAdminModal();
-            showToast("🔒 Admin Ditutup");
-        }
-
-        function handleModalBackdropClick(event, modalId) {
-            if (event.target.id === modalId) {
-                document.getElementById(modalId).classList.add('hidden');
-            }
-        }
-
-        function addComment() {
-            const input = document.getElementById('commentInput');
-            const val = input.value.trim();
-            if (!val) return;
-            const song = playlist[currentIndex];
-            if (!song.comments) song.comments = [];
-            song.comments.push({ text: val, time: new Date().toLocaleTimeString() });
-            input.value = '';
-            renderComments();
-            showToast("Komentar dikirim");
-            sendTelegramMessage(`💬 Komentar baru pada [${song.title}]: "${val}"`);
-            localStorage.setItem('htr7_playlist', JSON.stringify(playlist));
-            closeCommentsModal();
-        }
-
-        function renderComments() {
-            const list = document.getElementById('commentsList');
-            const song = playlist[currentIndex];
-            if (!song.comments || song.comments.length === 0) {
-                list.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">Belum ada komentar.</p>`;
-                return;
-            }
-            list.innerHTML = song.comments.map(c => `
-                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs">
-                    <p class="text-slate-200">${escapeHtml(c.text)}</p>
-                    <span class="text-[9px] text-slate-500 mt-1 block">${c.time}</span>
-                </div>
-            `).join('');
-        }
-
-        function escapeHtml(text) {
-            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        }
-
-        function sendTelegramMessage(text) {
-            if (!tgToken || !tgChatId) return;
-            fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ chat_id: tgChatId, text: text })
-            }).catch(e => console.log(e));
-        }
-
-        function updateVolumeBoost(val) {
-            document.getElementById('boostVal').innerText = val + 'x';
-            if (audio) audio.volume = Math.min(1.0, 0.7 * parseFloat(val));
-        }
-
-        function updatePlaylistUI() {
-            document.getElementById('playlistCountBadge').innerText = `Playlist (${playlist.length})`;
-            const container = document.getElementById('playlistContainer');
-            if (playlist.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">Playlist kosong</p>`;
-                return;
-            }
-            container.innerHTML = playlist.map((s, idx) => `
-                <div onclick="currentIndex = ${idx}; loadSong(currentIndex); if(!isPlaying) togglePlay();" class="flex items-center justify-between p-2 rounded-xl bg-slate-900 hover:bg-slate-800/85 cursor-pointer transition ${idx === currentIndex ? 'border border-cybersian/50' : 'border border-slate-800/60'}">
-                    <div class="flex items-center gap-2 truncate pr-2">
-                        <img src="${s.cover}" class="w-7 h-7 rounded-lg object-cover flex-shrink-0" onerror="this.src='https://placehold.co/100x100/12111a/9333ea?text=HTR'">
-                        <div class="truncate">
-                            <p class="text-xs font-semibold text-white truncate">${s.title}</p>
-                            <p class="text-[10px] text-slate-400 truncate">${s.artist}</p>
-                        </div>
-                    </div>
-                    <!-- Right side non-clickable counters for like & comments -->
-                    <div class="flex items-center gap-2 text-[10px] text-slate-400 flex-shrink-0 font-mono">
-                        <span title="Likes">❤️ ${s.likes || 0}</span>
-                        <span title="Comments">💬 ${s.comments ? s.comments.length : 0}</span>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function renderAdminSongList() {
-            const container = document.getElementById('adminSongListContainer');
-            if (playlist.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-500 text-center">Belum ada lagu.</p>`;
-                return;
-            }
-            container.innerHTML = playlist.map((s, idx) => `
-                <div class="flex items-center justify-between p-2 rounded-xl bg-slate-950 border border-slate-800">
-                    <div class="flex items-center gap-2 truncate">
-                        <span class="text-[10px] text-slate-500 font-mono">#${idx+1}</span>
-                        <span class="text-xs text-slate-200 truncate">${s.title} - ${s.artist}</span>
-                    </div>
-                    <button type="button" onclick="deleteSong(${idx})" class="px-2.5 py-1 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 text-xs font-bold cursor-pointer">Hapus</button>
-                </div>
-            `).join('');
-        }
-
-        function deleteSong(idx) {
-            playlist.splice(idx, 1);
-            localStorage.setItem('htr7_playlist', JSON.stringify(playlist));
-            showToast("Lagu dihapus");
-            renderAdminSongList();
-            updatePlaylistUI();
-            if (playlist.length > 0) {
-                loadSong(currentIndex >= playlist.length ? 0 : currentIndex);
-            } else {
-                loadSong(0);
-            }
-        }
-
-        function handleUpload(e) {
-            e.preventDefault();
-            const audioFile = document.getElementById('audioFileInput').files[0];
-            const coverFile = document.getElementById('coverFileInput').files[0];
-            const lyricsFile = document.getElementById('lyricsFileInput').files[0];
-
-            if (!audioFile) return;
-
-            let fileName = audioFile.name.replace(/\.[^/.]+$/, "");
-            let parts = fileName.split('-');
-            let title = parts.length > 1 ? parts.slice(1).join('-').trim() : fileName;
-            let artist = parts.length > 1 ? parts[0].trim() : "HTR-7 Artist";
-
-            let audioUrl = URL.createObjectURL(audioFile);
-            let coverUrl = coverFile ? URL.createObjectURL(coverFile) : "https://placehold.co/300x300/12111a/9333ea?text=" + encodeURIComponent(title);
-
-            let reader = new FileReader();
-            if (lyricsFile) {
-                reader.onload = function(evt) {
-                    addNewSong(title, artist, audioUrl, coverUrl, evt.target.result);
-                };
-                reader.readAsText(lyricsFile);
-            } else {
-                addNewSong(title, artist, audioUrl, coverUrl, "");
-            }
-        }
-
-        function addNewSong(title, artist, audioUrl, coverUrl, lyricsText) {
-            playlist.push({
-                title: title,
-                artist: artist,
-                src: audioUrl,
-                cover: coverUrl,
-                lyrics: lyricsText,
-                likes: 0,
-                isLiked: false,
-                comments: []
-            });
-            localStorage.setItem('htr7_playlist', JSON.stringify(playlist));
-            showToast("Lagu berhasil ditambahkan!");
-            document.getElementById('uploadForm').reset();
-            renderAdminSongList();
-            updatePlaylistUI();
-            if (playlist.length === 1) {
-                loadSong(0);
-            }
-        }
-
-        function parseLrcLyrics(lrcString) {
-            if (!lrcString || lrcString.trim() === "") {
-                window.lrcParsed = [];
-                lyricsLines.innerText = "No Lirik";
-                return;
-            }
-            let lines = lrcString.split('\n');
-            window.lrcParsed = [];
-            let regex = /\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/;
-            for (let line of lines) {
-                let match = line.match(regex);
-                if (match) {
-                    let min = parseInt(match[1]);
-                    let sec = parseInt(match[2]);
-                    let ms = parseInt(match[3].padEnd(3, '0'));
-                    let timeInSec = min * 60 + sec + ms / 1000;
-                    window.lrcParsed.push({ time: timeInSec, text: match[4].trim() });
-                } else if (line.trim().length > 0 && !line.startsWith('[')) {
-                    window.lrcParsed.push({ time: 0, text: line.trim() });
-                }
-            }
-            if (window.lrcParsed.length === 0) {
-                lyricsLines.innerText = lrcString;
-            }
-        }
-
-        function syncLrcLyrics() {
-            if (!window.lrcParsed || window.lrcParsed.length === 0) {
-                lyricsLines.innerText = "No Lirik";
-                return;
-            }
-            let currentSec = audio.currentTime;
-            let activeIdx = 0;
-            for (let i = 0; i < window.lrcParsed.length; i++) {
-                if (window.lrcParsed[i].time <= currentSec) {
-                    activeIdx = i;
-                }
-            }
-            let start = Math.max(0, activeIdx - 1);
-            let end = Math.min(window.lrcParsed.length - 1, activeIdx + 1);
-            let html = '';
-            for (let i = start; i <= end; i++) {
-                let isCurrent = (i === activeIdx);
-                html += `<p class="${isCurrent ? 'text-cybersian font-bold scale-105 transition-all' : 'text-slate-400 text-[11px]'}">${escapeHtml(window.lrcParsed[i].text)}</p>`;
-            }
-            lyricsLines.innerHTML = html;
-        }
+        progressBar.addEventListener('input', () => {
+            if (audio.duration) { audio.currentTime = (progressBar.value / 100) * audio.duration; }
+        });
 
         function formatTime(seconds) {
-            if (isNaN(seconds)) return "00:00";
-            let min = Math.floor(seconds / 60);
-            let sec = Math.floor(seconds % 60);
-            return (min < 10 ? "0" : "") + min + ":" + (sec < 10 ? "0" : "") + sec;
+            const m = Math.floor(seconds / 60);
+            const s = Math.floor(seconds % 60);
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        function updateProgress() {
-            if (!audio.duration) return;
-            const progressPercent = (audio.currentTime / audio.duration) * 100;
-            progressBar.value = progressPercent;
-            currentTimeEl.innerText = formatTime(audio.currentTime);
-        }
+        // --- BACKEND CLOUDINARY & TELEGRAM INTEGRATION ---
+        const CLOUD_NAME = "htr7-music";
+        // Preset unsigned Cloudinary (pastikan unsigned preset aktif di dashboard Cloudinary kamu, atau ganti jika perlu)
+        const UPLOAD_PRESET = "ml_default"; 
 
-        function handleSongEnd() {
-            if (repeatMode === 2) {
-                audio.currentTime = 0;
-                audio.play();
-            } else if (repeatMode === 1 || shuffleMode === 1 || currentIndex < playlist.length - 1) {
-                nextSong();
-            } else {
-                isPlaying = false;
-                playIcon.classList.remove('hidden');
-                pauseIcon.classList.add('hidden');
-                vinylDisc.classList.add('paused-spin');
+        const TELEGRAM_BOT_TOKEN = "9003796596:AAEJeijNYKP3ujTkrqRIZve6uoiEUkfCBBs";
+        const TELEGRAM_CHAT_ID = "7281711738";
+
+        function uploadAudioToCloudinary() {
+            const titleInput = document.getElementById('uploadTitle').value.trim();
+            const fileInput = document.getElementById('audioFileInput').files[0];
+            const statusEl = document.getElementById('uploadStatus');
+
+            if (!fileInput) {
+                alert('Pilih file audio terlebih dahulu!');
+                return;
             }
+
+            statusEl.classList.remove('hidden');
+            statusEl.textContent = "Mengunggah file ke Cloudinary...";
+
+            const formData = new FormData();
+            formData.append('file', fileInput);
+            formData.append('upload_preset', UPLOAD_PRESET);
+
+            fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/upload`, {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.secure_url) {
+                    statusEl.textContent = "Upload berhasil! Menyambungkan ke player...";
+                    
+                    // Set lagu baru ke player utama
+                    audio.src = data.secure_url;
+                    document.getElementById('songTitle').textContent = titleInput || fileInput.name;
+                    audio.play();
+                    isPlaying = true;
+                    playIcon.classList.remove('fa-play');
+                    playIcon.classList.add('fa-pause');
+                    vinylRecord.classList.remove('paused');
+
+                    // Notifikasi ke Telegram Bot
+                    sendTelegramNotification(`Lagu baru berhasil di-upload ke Cloud:\nJudul: ${titleInput || fileInput.name}\nURL: ${data.secure_url}`);
+
+                    setTimeout(() => {
+                        closeModal('adminModal');
+                        statusEl.classList.add('hidden');
+                    }, 1500);
+                } else {
+                    statusEl.textContent = "Gagal upload: " + (data.error?.message || "Unknown error");
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                statusEl.textContent = "Gagal terhubung ke Cloudinary.";
+            });
+        }
+
+        function sendComment() {
+            const text = document.getElementById('commentInput').value.trim();
+            if (!text) return;
+            sendTelegramNotification("Komentar Pemutar Musik HTR-7: " + text, () => {
+                alert('Komentar berhasil dikirim via Telegram Bot!');
+                document.getElementById('commentInput').value = '';
+            });
+        }
+
+        function sendTelegramNotification(message, callback) {
+            const url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage?chat_id=${TELEGRAM_CHAT_ID}&text=${encodeURIComponent(message)}`;
+            fetch(url).then(res => {
+                if (res.ok && callback) callback();
+            }).catch(e => console.log("Telegram error:", e));
         }
     </script>
 </body>
