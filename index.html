@@ -50,10 +50,10 @@
         .cyber-border-magenta {
             border: 1px solid rgba(255, 0, 85, 0.3);
         }
-        /* Vinyl Spin Animation */
         @keyframes spin {
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
+        }
         .spin-vinyl {
             animation: spin 10s linear infinite;
         }
@@ -85,25 +85,21 @@
                 <span class="hidden sm:inline">EQ</span>
             </button>
         </div>
-    </header>
-
-    <!-- Main Container -->
+ </header>
+     <!-- Main Container -->
     <main class="flex-1 max-w-4xl w-full mx-auto p-4 flex flex-col justify-center items-center space-y-6">
 
         <!-- Vinyl & Visualizer Section -->
         <div class="relative w-full max-w-md aspect-square flex items-center justify-center">
-            <!-- Outer Neon Ring -->
             <div class="absolute inset-0 rounded-full border border-cyber-cyan/40 cyber-glow animate-pulse"></div>
             
             <!-- Vinyl Record -->
             <div id="vinylRecord" class="w-64 h-64 md:w-72 md:h-72 rounded-full bg-neutral-900 border-4 border-cyber-border flex items-center justify-center shadow-2xl spin-vinyl paused relative overflow-hidden">
-                <!-- Vinyl Grooves -->
                 <div class="absolute inset-4 rounded-full border border-neutral-800"></div>
                 <div class="absolute inset-10 rounded-full border border-neutral-800"></div>
                 <div class="absolute inset-16 rounded-full border border-neutral-800"></div>
                 <div class="absolute inset-22 rounded-full border border-neutral-800"></div>
                 
-                <!-- Center Label -->
                 <div class="w-24 h-24 rounded-full bg-gradient-to-br from-cyber-cyan/80 to-cyber-magenta/80 flex items-center justify-center border-2 border-white/20 z-10">
                     <div class="w-6 h-6 rounded-full bg-cyber-bg border-2 border-cyber-cyan flex items-center justify-center">
                         <div class="w-1.5 h-1.5 rounded-full bg-cyber-magenta animate-ping"></div>
@@ -111,9 +107,9 @@
                 </div>
             </div>
 
-            <!-- Thin Vertical Spectrum Visualizer Overlay / Surround -->
+            <!-- Thin Vertical Spectrum Visualizer Overlay -->
             <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-                <canvas id="audioVisualizer" class="w-full h-full opacity-70"></canvas>
+                <canvas id="audioVisualizer" class="w-full h-full opacity-80"></canvas>
             </div>
         </div>
 
@@ -125,7 +121,6 @@
 
         <!-- Player Controls -->
         <div class="w-full max-w-md bg-cyber-card/90 cyber-border rounded-xl p-4 space-y-4 backdrop-blur-md shadow-xl">
-            <!-- Progress Bar -->
             <div class="space-y-1">
                 <div class="flex justify-between text-[11px] font-mono text-neutral-400">
                     <span id="currentTime">0:00</span>
@@ -134,7 +129,6 @@
                 <input type="range" id="progressBar" value="0" min="0" max="100" class="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-cyber-cyan">
             </div>
 
-            <!-- Main Buttons -->
             <div class="flex items-center justify-center space-x-6">
                 <button id="shuffleBtn" class="text-neutral-400 hover:text-cyber-cyan transition">
                     <i class="fa-solid fa-shuffle text-sm"></i>
@@ -154,7 +148,7 @@
             </div>
         </div>
 
-        <!-- Commentary Box & Upload Trigger -->
+        <!-- Commentary Box -->
         <div class="w-full max-w-md flex space-x-2">
             <input type="text" id="commentInput" placeholder="Kirim komentar atau pesan ke sistem..." class="flex-1 bg-cyber-card cyber-border rounded-lg px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-cyber-cyan">
             <button onclick="sendComment()" class="px-4 py-2 bg-cyber-cyan text-black font-orbitron font-bold text-xs rounded-lg hover:bg-cyan-300 transition shadow-md">
@@ -223,17 +217,14 @@
             </div>
             <button onclick="closeModal('eqModal')" class="w-full py-2.5 bg-cyber-magenta text-black font-orbitron font-bold text-xs rounded-lg hover:opacity-90 transition">Terapkan EQ</button>
         </div>
-    </div>
-
+            </div>
     <!-- Audio Element & Script Logic -->
     <audio id="audioElement" src="https://res.cloudinary.com/htr7-music/video/upload/v1/sample.mp3" crossorigin="anonymous"></audio>
 
     <script>
-        // Modal Handlers
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
         function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-        // Audio & Visualizer Logic
         const audio = document.getElementById('audioElement');
         const playPauseBtn = document.getElementById('playPauseBtn');
         const playIcon = document.getElementById('playIcon');
@@ -287,11 +278,11 @@
                 const height = canvas.height;
                 canvasCtx.clearRect(0, 0, width, height);
 
-                const barWidth = 3;
-                let x = (width / 2) - (bufferLength * barWidth / 2);
+                const barWidth = 2; // Batang rapat tipis
+                let x = (width / 2) - (bufferLength * (barWidth + 2) / 2);
 
                 for (let i = 0; i < bufferLength; i++) {
-                    const barHeight = (dataArray[i] / 255) * (height / 2);
+                    const barHeight = (dataArray[i] / 255) * (height / 2.5);
 
                     canvasCtx.fillStyle = '#00f0ff';
                     canvasCtx.fillRect(x, height / 2 - barHeight / 2, barWidth, barHeight);
@@ -322,7 +313,6 @@
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
-        // Telegram Bot Permanent Integration
         const TELEGRAM_BOT_TOKEN = "9003796596:AAEJeijNYKP3ujTkrqRIZve6uoiEUkfCBBs";
         const TELEGRAM_CHAT_ID = "7281711738";
 
