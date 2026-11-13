@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HTR-7 Music | Cyberpunk Navy Cloud</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: #131c2e;
+            --accent-cyan: #00f3ff;
+            --accent-pink: #ff0055;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border-color: #1e293b;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: monospace, sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 15px; }
+        .container { width: 100%; max-width: 480px; background: var(--panel-bg); border: 1px solid var(--accent-cyan); border-radius: 12px; padding: 20px; box-shadow: 0 0 15px rgba(0, 243, 255, 0.15); }
+        h1 { font-size: 1.2rem; color: var(--accent-cyan); text-align: center; margin-bottom: 15px; letter-spacing: 2px; }
+        .cover-box { width: 100%; height: 220px; background: #05070c; border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; margin-bottom: 15px; position: relative; }
+        .cover-box img { width: 100%; height: 100%; object-fit: cover; }
+        .track-info { text-align: center; margin-bottom: 15px; }
+        .track-title { font-size: 1.1rem; font-weight: bold; color: #fff; }
+        .track-artist { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+        .controls { display: flex; justify-content: center; gap: 15px; margin-bottom: 15px; }
+        button { background: transparent; border: 1px solid var(--accent-cyan); color: var(--accent-cyan); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        button:active { background: var(--accent-cyan); color: #000; }
+        .section { margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px; }
+        .section h3 { font-size: 0.9rem; color: var(--accent-pink); margin-bottom: 10px; }
+        input, textarea { width: 100%; background: #070a12; border: 1px solid var(--border-color); color: #fff; padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size: 0.85rem; }
+        .playlist { max-height: 150px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 6px; padding: 5px; }
+        .playlist-item { padding: 8px; font-size: 0.85rem; border-bottom: 1px solid var(--border-color); cursor: pointer; display: flex; justify-content: space-between; }
+        .playlist-item:hover { background: rgba(0, 243, 255, 0.1); }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>HTR-7 // CLOUD AUDIO</h1>
+
+        <!-- Cover Art -->
+        <div class="cover-box">
+            <img id="coverImg" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 24 24' fill='none' stroke='%2300f3ff' stroke-width='1'><rect width='18' height='18' x='3' y='3' rx='2'/><path d='m9 17 6-5-6-5z'/></svg>" alt="Cover">
+        </div>
+
+        <!-- Info -->
+        <div class="track-info">
+            <div class="track-title" id="trackTitle">Belum ada lagu</div>
+            <div class="track-artist" id="trackArtist">Upload atau pilih dari playlist</div>
+        </div>
+
+        <!-- Audio Element -->
+        <audio id="audioPlayer" style="width: 100%; margin-bottom: 15px;" controls></audio>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button onclick="prevTrack()">⏮ Prev</button>
+            <button onclick="nextTrack()">Next ⏭</button>
+        </div>
+
+        <!-- Playlist -->
+        <div class="section">
+            <h3>PLAYLIST LOKAL</h3>
+            <div class="playlist" id="playlistContainer">
+                <div class="playlist-item"><span>Belum ada lagu di memori</span></div>
+            </div>
+        </div>
+
+        <!-- Admin Upload Panel (Cloudinary + Telegram) -->
+        <div class="section">
+            <h3>ADMIN UPLOAD (CLOUDINARY)</h3>
+            <input type="text" id="cloudNameInput" value="bhm98upp" placeholder="Cloud Name">
+            <input type="text" id="uploadPresetInput" placeholder="Masukkan Upload Preset Cloudinary">
+            <label style="font-size:0.75rem; color:var(--text-muted)">File MP3:</label>
+            <input type="file" id="audioFileInput" accept="audio/*">
+            <label style="font-size:0.75rem; color:var(--text-muted)">File Cover (Gambar):</label>
+            <input type="file" id="coverFileInput" accept="image/*">
+            <input type="text" id="inputTitle" placeholder="Judul Lagu">
+            <input type="text" id="inputArtist" placeholder="Nama Artis">
+            <button onclick="uploadToCloudinary()" style="width: 100%; background: var(--accent-pink); border-color: var(--accent-pink); color: #fff;">UPLOAD KE CLOUD & NOTIF TELEGRAM</button>
+        </div>
+    </div>
+
+    <script>
+        // Telegram Config bawaan
+        const TG_BOT_TOKEN = "9003796596:AAEJeijNYKP3ujTkrqRIZve6uoiEUkfCBBs";
+        const TG_CHAT_ID = "7281711738";
+
+        let playlist = JSON.parse(localStorage.getItem('htr7_playlist')) || [];
+        let currentIndex = 0;
+        const audio = document.getElementById('audioPlayer');
+        const trackTitle = document.getElementById('trackTitle');
+        const trackArtist = document.getElementById('trackArtist');
+        const coverImg = document.getElementById('coverImg');
+        const playlistContainer = document.getElementById('playlistContainer');
+
+        document.getElementById('cloudNameInput').value = localStorage.getItem('htr7_cloud') || 'bhm98upp';
+        document.getElementById('uploadPresetInput').value = localStorage.getItem('htr7_preset') || '';
+
+        function renderPlaylist() {
+            if (playlist.length === 0) {
+                playlistContainer.innerHTML = '<div class="playlist-item"><span>Playlist kosong</span></div>';
+                return;
+            }
+            playlistContainer.innerHTML = '';
+            playlist.forEach((track, index) => {
+                let div = document.createElement('div');
+                div.className = 'playlist-item';
+                div.innerHTML = `<span>${track.title} - ${track.artist}</span>`;
+                div.onclick = () => playTrack(index);
+                playlistContainer.appendChild(div);
+            });
+        }
+
+        function playTrack(index) {
+            if (playlist.length === 0) return;
+            currentIndex = index;
+            let track = playlist[currentIndex];
+            audio.src = track.audio_url;
+            trackTitle.innerText = track.title;
+            trackArtist.innerText = track.artist;
+            if(track.cover_url) coverImg.src = track.cover_url;
+            audio.play().catch(e => console.log("Autoplay blocked"));
+        }
+
+        function nextTrack() {
+            if (playlist.length === 0) return;
+            currentIndex = (currentIndex + 1) % playlist.length;
+            playTrack(currentIndex);
+        }
+
+        function prevTrack() {
+            if (playlist.length === 0) return;
+            currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
+            playTrack(currentIndex);
+        }
+
+        async function sendTelegramNotification(title, artist) {
+            try {
+                let text = `🎵 *Lagu Baru Berhasil Diupload!*
+
+*Judul:* ${title}
+*Artis:* ${artist}
+*Status:* Tersimpan Aman di Cloudinary`;
+                await fetch(`https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: TG_CHAT_ID,
+                        text: text,
+                        parse_mode: 'Markdown'
+                    })
+                });
+            } catch (e) {
+                console.log("Telegram notification failed", e);
+            }
+        }
+
+        async function uploadToCloudinary() {
+            let cloudName = document.getElementById('cloudNameInput').value.trim();
+            let preset = document.getElementById('uploadPresetInput').value.trim();
+            let audioFile = document.getElementById('audioFileInput').files[0];
+            let coverFile = document.getElementById('coverFileInput').files[0];
+            let title = document.getElementById('inputTitle').value.trim() || "Untitled";
+            let artist = document.getElementById('inputArtist').value.trim() || "Unknown Artist";
+
+            if (!cloudName || !preset || !audioFile) {
+                alert("Isi Cloud Name, Upload Preset, dan pilih file MP3 terlebih dahulu!");
+                return;
+            }
+
+            localStorage.setItem('htr7_cloud', cloudName);
+            localStorage.setItem('htr7_preset', preset);
+
+            alert("Mengupload file ke Cloudinary & Mengirim Notifikasi Telegram...");
+
+            try {
+                let audioFormData = new FormData();
+                audioFormData.append('file', audioFile);
+                audioFormData.append('upload_preset', preset);
+
+                let audioRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
+                    method: 'POST',
+                    body: audioFormData
+                });
+                let audioData = await audioRes.json();
+                if(!audioData.secure_url) throw new Error(audioData.error?.message || "Gagal upload audio");
+
+                let audioUrl = audioData.secure_url;
+                let coverUrl = "";
+
+                if (coverFile) {
+                    let coverFormData = new FormData();
+                    coverFormData.append('file', coverFile);
+                    coverFormData.append('upload_preset', preset);
+
+                    let coverRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+                        method: 'POST',
+                        body: coverFormData
+                    });
+                    let coverData = await coverRes.json();
+                    if(coverData.secure_url) coverUrl = coverData.secure_url;
+                }
+
+                playlist.push({ title, artist, audio_url: audioUrl, cover_url: coverUrl });
+                localStorage.setItem('htr7_playlist', JSON.stringify(playlist));
+                renderPlaylist();
+
+                // Kirim Notifikasi ke Telegram
+                await sendTelegramNotification(title, artist);
+                
+                alert("Berhasil Upload & Notifikasi Terkirim ke Telegram!");
+                if(playlist.length === 1) playTrack(0);
+
+            } catch (err) {
+                alert("Error Upload: " + err.message);
+            }
+        }
+
+        renderPlaylist();
+        if(playlist.length > 0) {
+            trackTitle.innerText = playlist[0].title;
+            trackArtist.innerText = playlist[0].artist;
+            audio.src = playlist[0].audio_url;
+            if(playlist.0.cover_url) coverImg.src = playlist[0].cover_url;
+        }
+    </script>
+</body>
+</html>
