@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTR 7 MUSIK - Cloud Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-outer: #09080f;
+      --bg-card: #110f1d;
+      --bg-btn: #19162b;
+      --bg-btn-hover: #24203d;
+      --neon-purple: #a855f7;
+      --blood-red: #e11d48;
+      --cyan-accent: #22d3ee;
+      --border-subtle: rgba(168, 85, 247, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1b112c 0%, var(--bg-outer) 70%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      margin: 0;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(180deg, #141124 0%, #0d0b17 100%);
+      border-radius: 28px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 30px rgba(168, 85, 247, 0.14);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Online Pulse Dot */
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* Vinyl Disc */
+    .vinyl-disc {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      border: 2.5px solid var(--neon-purple);
+      box-shadow: 0 0 28px rgba(168, 85, 247, 0.35), inset 0 0 22px rgba(225, 29, 72, 0.25);
+      background: radial-gradient(circle, #1e1836 0%, #0b0914 75%);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.3s ease;
+    }
+
+    .vinyl-grooves {
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.14);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .vinyl-disc.playing .vinyl-art,
+    .vinyl-disc.playing .vinyl-grooves {
+      animation: spinVinyl 16s linear infinite;
+    }
+
+    @keyframes spinVinyl {
+      100% { transform: rotate(360deg); }
+    }
+
+    .vinyl-hole {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #09080f;
+      border: 2px solid var(--blood-red);
+      box-shadow: 0 0 10px rgba(225, 29, 72, 0.6);
+      position: absolute;
+      z-index: 4;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].cyber-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #231f3b;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].cyber-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon-purple), var(--blood-red));
+      box-shadow: 0 0 10px var(--neon-purple);
+      cursor: pointer;
+    }
+
+    /* Vertical EQ Sliders */
+    input[type="range"].eq-vslider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 8px;
+      height: 68px;
+      accent-color: #a855f7;
+      cursor: pointer;
+    }
+
+    /* Active State untuk Tombol Shuffle & Repeat */
+    .control-btn-active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(225, 29, 72, 0.32)) !important;
+      border-color: #c084fc !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.65), inset 0 0 8px rgba(225, 29, 72, 0.4);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0b17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2e284d;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- HEADER -->
+  <div class="flex items-center justify-between mb-5">
+    <div id="brandSecretArea" class="flex items-center gap-2.5 cursor-pointer select-none" title="HTR 7 MUSIK">
+      <div class="w-9 h-9 rounded-xl bg-purple-950/60 border border-purple-500/40 flex items-center justify-center text-purple-400 shadow-inner">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+      </div>
+      <div>
+        <div class="text-sm font-extrabold tracking-wide text-white leading-tight">HTR 7 MUSIK</div>
+        <div class="text-[9px] font-bold tracking-widest text-rose-500 uppercase">CLOUD ENGINE</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div id="syncStatusBadge" class="flex items-center gap-1.5 bg-[#19162b] border border-purple-500/25 px-3 py-1.5 rounded-full text-[11px] font-semibold text-slate-200">
+        <span class="online-dot"></span>
+        <span id="syncStatusText">Cloud Sync</span>
+      </div>
+      <button id="adminAccessBtn" type="button" class="hidden px-3 py-1.5 rounded-full text-[11px] font-bold text-white bg-gradient-to-r from-purple-600 to-rose-600 shadow-lg shadow-rose-900/30 hover:opacity-90 transition">
+        Admin
+      </button>
+    </div>
+  </div>
+
+  <!-- VINYL DISC -->
+  <div class="flex justify-center my-3">
+    <div id="vinylDisc" class="vinyl-disc">
+      <div class="vinyl-grooves"></div>
+      <span id="vinylFallbackLogo" class="text-2xl font-black tracking-widest bg-gradient-to-r from-purple-400 to-rose-500 bg-clip-text text-transparent z-10">HTR-7</span>
+      <img id="vinylCoverImg" src="" alt="Cover" class="vinyl-art w-[86%] h-[86%] rounded-full object-cover hidden z-10" />
+      <div class="vinyl-hole"></div>
+    </div>
+  </div>
+
+  <!-- NOW PLAYING INFO: JUDUL BESAR DI ATAS, ARTIS KECIL DI BAWAH -->
+  <div class="text-center mt-4 mb-4 px-2">
+    <h1 id="nowTitle" class="text-lg font-extrabold text-white truncate">Memuat Playlist...</h1>
+    <p id="nowArtist" class="text-xs font-medium text-slate-400 mt-0.5 truncate">HTR 7 Cloud</p>
+  </div>
+
+  <!-- ACTION BUTTONS (LIKE, LIRIK, KOMEN, EQ) -->
+  <div class="grid grid-cols-4 gap-2 mb-3.5">
+    <button id="btnLike" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-xs font-semibold text-slate-200 transition">
+      <svg id="iconHeart" class="w-4 h-4 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+      </svg>
+      <span id="likeCountText">0</span>
+    </button>
+
+    <button id="btnLyricsToggle" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-xs font-semibold text-slate-200 transition">
+      <svg class="w-4 h-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+        <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
+        <line x1="12" y1="19" x2="12" y2="23"></line>
+      </svg>
+      <span>Lirik</span>
+    </button>
+
+    <button id="btnCommentOpen" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-xs font-semibold text-slate-200 transition">
+      <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span id="commentCountText">Komen</span>
+    </button>
+
+    <button id="btnEqToggle" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-xs font-semibold text-slate-200 transition">
+      <svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+        <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+        <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+      </svg>
+      <span>EQ</span>
+    </button>
+  </div>
+
+  <!-- INLINE DRAWER: LIRIK -->
+  <div id="lyricsDrawer" class="hidden bg-[#0b0914] border border-purple-500/25 rounded-2xl p-3 mb-3.5 max-h-36 overflow-y-auto text-center space-y-1.5">
+    <p class="text-xs text-slate-400">Lirik belum tersedia untuk lagu ini.</p>
+  </div>
+
+  <!-- INLINE DRAWER: EQUALIZER -->
+  <div id="eqDrawer" class="hidden bg-[#0b0914] border border-purple-500/25 rounded-2xl p-3 mb-3.5">
+    <div class="flex justify-around items-center">
+      <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+        <span>60Hz</span>
+        <input type="range" class="eq-vslider" min="-12" max="12" value="0" data-eq="0">
+      </div>
+      <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+        <span>230Hz</span>
+        <input type="range" class="eq-vslider" min="-12" max="12" value="2" data-eq="1">
+      </div>
+      <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+        <span>910Hz</span>
+        <input type="range" class="eq-vslider" min="-12" max="12" value="0" data-eq="2">
+      </div>
+      <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+        <span>3.6k</span>
+        <input type="range" class="eq-vslider" min="-12" max="12" value="3" data-eq="3">
+      </div>
+      <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+        <span>14k</span>
+        <input type="range" class="eq-vslider" min="-12" max="12" value="3" data-eq="4">
+      </div>
+    </div>
+  </div>
+
+  <!-- RAINBOW SPECTRUM VISUALIZER -->
+  <div class="w-full h-14 bg-[#0b0914] border border-purple-500/20 rounded-2xl mb-3.5 overflow-hidden relative">
+    <canvas id="visualizerCanvas" class="w-full h-full block"></canvas>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div class="mb-4">
+    <input id="seekSlider" type="range" class="cyber-slider" value="0" min="0" max="100" step="0.1" />
+    <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-mono">
+      <span id="timeCurrent">00:00</span>
+      <span id="timeTotal">00:00</span>
+    </div>
+  </div>
+
+  <!-- PLAYBACK CONTROLS -->
+  <div class="flex items-center justify-between px-2 mb-4">
+    <button id="btnShuffle" type="button" class="w-10 h-10 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 flex items-center justify-center text-slate-400 transition" title="Acak">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line>
+        <polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line>
+        <line x1="4" y1="4" x2="9" y2="9"></line>
+      </svg>
+    </button>
+
+    <button id="btnPrev" type="button" class="w-11 h-11 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 flex items-center justify-center text-white transition" title="Sebelumnya">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="4" x2="5" y2="20"></line>
+      </svg>
+    </button>
+
+    <button id="btnPlayPause" type="button" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 via-fuchsia-600 to-rose-600 flex items-center justify-center text-white shadow-lg shadow-purple-900/50 hover:scale-105 active:scale-95 transition" title="Putar / Jeda">
+      <svg id="playPauseIcon" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+      </svg>
+    </button>
+
+    <button id="btnNext" type="button" class="w-11 h-11 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 flex items-center justify-center text-white transition" title="Berikutnya">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="4" x2="19" y2="20"></line>
+      </svg>
+    </button>
+
+    <button id="btnRepeat" type="button" class="w-10 h-10 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 flex items-center justify-center text-slate-400 relative transition" title="Ulang">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+      </svg>
+      <span id="repeatOneBadge" class="hidden absolute top-1 right-1.5 text-[9px] font-black text-rose-500">1</span>
+    </button>
+  </div>
+
+  <!-- INLINE ACCORDION PLAYLIST -->
+  <div class="w-full">
+    <button id="btnPlaylistToggle" type="button" class="w-full py-2.5 px-4 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/30 flex items-center justify-center gap-2 text-xs font-bold text-slate-100 transition">
+      <svg class="w-4 h-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line>
+        <line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line>
+      </svg>
+      <span>Daftar Lagu (<span id="playlistTotalCount">0</span>)</span>
+      <svg id="playlistChevron" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </button>
+
+    <div id="playlistAccordionDrawer" class="hidden mt-2.5 bg-[#0b0914] border border-purple-500/25 rounded-2xl p-2.5 max-h-64 overflow-y-auto space-y-2">
+      <!-- KOTAK PENCARIAN LAGU -->
+      <div class="px-1 pt-1 pb-2">
+        <input id="songSearchInput" type="text" placeholder="Cari judul atau artis lagu..." class="w-full bg-[#19162b] border border-purple-500/25 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-purple-400" />
+      </div>
+      <!-- DAFTAR ITEM LAGU -->
+      <div id="playlistItemsContainer" class="space-y-1.5">
+        <div class="text-center py-4 text-xs text-slate-400">Memuat daftar lagu dari Cloud...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: KOMENTAR -->
+<div id="commentModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-purple-500/20 pb-3 mb-3">
+      <h3 class="text-sm font-bold text-purple-400">Komentar Lagu</h3>
+      <button type="button" onclick="closeModal('commentModal')" class="w-7 h-7 rounded-lg bg-[#19162b] text-slate-300 hover:text-white">&times;</button>
+    </div>
+
+    <div id="commentsListBox" class="max-h-36 overflow-y-auto mb-3 space-y-2 bg-[#0b0914] p-2.5 rounded-xl border border-purple-500/15 text-xs">
+      <p class="text-slate-500 text-center">Belum ada komentar.</p>
+    </div>
+
+    <input id="commentAuthorInput" type="text" placeholder="Nama Anda (opsional)" class="w-full bg-[#19162b] border border-purple-500/25 rounded-xl px-3 py-2 text-xs text-white mb-2 outline-none focus:border-purple-400" />
+    <textarea id="commentBodyInput" rows="2" placeholder="Tulis komentar untuk lagu ini..." class="w-full bg-[#19162b] border border-purple-500/25 rounded-xl px-3 py-2 text-xs text-white mb-3 outline-none focus:border-purple-400"></textarea>
+    <button id="btnSubmitComment" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-bold text-white shadow-md hover:opacity-90 transition">
+      Kirim Komentar
+    </button>
+  </div>
+</div>
+
+<!-- MODAL: PIN ADMIN -->
+<div id="pinModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-xs bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl text-center">
+    <h3 class="text-sm font-extrabold text-white mb-1">Akses Panel Admin</h3>
+    <p class="text-[11px] text-slate-400 mb-3">Masukkan PIN Admin Anda</p>
+    <input id="adminPinInput" type="password" maxlength="12" placeholder="••••" class="w-full text-center tracking-widest bg-[#19162b] border border-purple-500/30 rounded-xl px-3 py-2.5 text-sm font-bold text-white mb-3 outline-none focus:border-rose-500" />
+    <div class="flex gap-2">
+      <button type="button" onclick="closeModal('pinModal')" class="flex-1 py-2 rounded-xl bg-[#19162b] text-xs font-semibold text-slate-300">Batal</button>
+      <button id="btnVerifyPin" type="button" class="flex-1 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-bold text-white">Masuk</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADMIN CLOUDINARY & JSONBIN -->
+<div id="adminModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl max-h-[90vh] flex flex-col">
+    <div class="flex items-center justify-between border-b border-purple-500/20 pb-3 mb-3">
+      <div>
+        <h3 class="text-sm font-extrabold text-purple-400">Admin Panel Cloud</h3>
+        <p class="text-[10px] text-slate-400">Cloudinary Media + JSONBin v3 Database</p>
+      </div>
+      <button type="button" onclick="closeModal('adminModal')" class="w-8 h-8 rounded-lg bg-[#19162b] text-slate-300 hover:text-white">&times;</button>
+    </div>
+
+    <div class="overflow-y-auto pr-1 space-y-4 flex-1">
+      <!-- FORM UPLOAD / EDIT LAGU -->
+      <div id="adminFormBox" class="bg-[#0b0914] border border-purple-500/20 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div id="adminFormHeader" class="text-xs font-bold text-rose-400">Upload Lagu Baru ke Cloud</div>
+          <button id="btnCancelEdit" type="button" class="hidden px-2 py-0.5 rounded bg-[#19162b] text-[10px] font-semibold text-slate-300 hover:text-white border border-purple-500/25">Batal Edit</button>
+        </div>
+        <input id="adminEditSongId" type="hidden" value="" />
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Judul Lagu *</label>
+            <input id="adminSongTitle" type="text" placeholder="Contoh: Pujaanku" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-purple-400" />
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400 mb-1">Nama Artis *</label>
+            <input id="adminSongArtist" type="text" placeholder="Contoh: Hitoriko 7" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-purple-400" />
+          </div>
+        </div>
+
+        <div id="adminMediaInputs" class="space-y-2.5">
+          <div>
+            <label class="block text-[10px] text-purple-300 mb-1">1. File Audio (.mp3 / .m4a) *</label>
+            <input id="adminAudioFile" type="file" accept="audio/*" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+          </div>
+
+          <div>
+            <label class="block text-[10px] text-purple-300 mb-1">2. Cover Lagu (Opsional — Otomatis Pakai Cover Global)</label>
+            <input id="adminCoverFile" type="file" accept="image/*" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[10px] text-purple-300 mb-1">3. Lirik Lagu (Opsional: Upload .lrc atau Ketik Teks)</label>
+          <input id="adminLyricFile" type="file" accept=".lrc,.txt" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200 mb-1.5" />
+          <textarea id="adminLyricText" rows="3" placeholder="Atau ketik/tempel teks lirik di sini..." class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2.5 py-1.5 text-[11px] text-white outline-none focus:border-purple-400"></textarea>
+        </div>
+
+        <button id="btnAdminUpload" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-extrabold text-white shadow-lg hover:opacity-90 transition">
+          Upload & Simpan ke Cloud
+        </button>
+      </div>
+
+      <!-- PENGATURAN COVER GLOBAL DEFAULT -->
+      <div class="bg-[#0b0914] border border-purple-500/20 rounded-xl p-3.5 space-y-2">
+        <div class="text-xs font-bold text-cyan-400">Cover Default Global (Untuk Semua Lagu Tanpa Cover)</div>
+        <div class="flex gap-2">
+          <input id="globalCoverFile" type="file" accept="image/*" class="flex-1 bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+          <button id="btnSaveGlobalCover" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-[11px] font-bold text-white">
+            Set Cover
+          </button>
+        </div>
+      </div>
+
+      <!-- PENGATURAN GANTI PIN ADMIN (TERSIMPAN DI CLOUD) -->
+      <div class="bg-[#0b0914] border border-amber-500/25 rounded-xl p-3.5 space-y-2">
+        <div class="text-xs font-bold text-amber-400">Keamanan: Ganti PIN / Sandi Admin</div>
+        <div class="flex gap-2">
+          <input id="newAdminPinInput" type="text" maxlength="12" placeholder="Masukkan PIN baru (min. 4 karakter)" class="flex-1 bg-[#19162b] border border-purple-500/20 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-400" />
+          <button id="btnUpdateAdminPin" type="button" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-[11px] font-bold text-white">
+            Simpan PIN
+          </button>
+        </div>
+      </div>
+
+      <!-- DAFTAR KELOLA / EDIT / HAPUS LAGU -->
+      <div class="bg-[#0b0914] border border-rose-500/25 rounded-xl p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-rose-400">Kelola Playlist Cloud (Judul - Artis)</span>
+          <button type="button" onclick="fetchPlaylistFromCloud(true)" class="text-[10px] text-purple-400 underline">Refresh Cloud</button>
+        </div>
+        <div id="adminManageList" class="space-y-1.5 max-h-44 overflow-y-auto text-xs text-slate-400">
+          Memuat daftar...
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] bg-[#19162b] border border-purple-500 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl text-center max-w-[90vw]"></div>
+
+<script>
+  // =========================================================================
+  // KONFIGURASI CLOUDINARY, JSONBIN.IO V3 & TELEGRAM BOT
+  // =========================================================================
+  const CONFIG = {
+    CLOUDINARY_CLOUD_NAME: "bhm98upp",
+    CLOUDINARY_UPLOAD_PRESET: "htr7-music",
+    JSONBIN_BIN_ID: "6af2d0e4ffd5d16053b5f885",
+    JSONBIN_MASTER_KEY: "$2a$10$wX2WyCRkmHSO/H5HyzXQFOy6nZ5cB8HAjq.TS7cj5N6a5ekBAwt1W",
+    TELEGRAM_BOT_TOKEN: "9003796596:AAEJeijNYKP3ujTkrqRIZve6uoiEUkfCBBs",
+    TELEGRAM_CHAT_ID: "7281711738",
+    ADMIN_PIN: "7777"
+  };
+
+  const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${CONFIG.JSONBIN_BIN_ID}`;
+  const TWO_DAYS_MS = 48 * 60 * 60 * 1000;
+  const LOCAL_LIKED_IDS_KEY = "htr7_liked_song_ids";
+
+  // STATE APLIKASI
+  let cloudData = {
+    adminPin: CONFIG.ADMIN_PIN,
+    globalCoverUrl: "",
+    songs: []
+  };
+  let currentSongId = null;
+  let isPlaying = false;
+  let isShuffle = false;
+  let repeatMode = 0;
+  let likedSongIds = JSON.parse(localStorage.getItem(LOCAL_LIKED_IDS_KEY) || "[]");
+
+  // AUDIO & VISUALIZER ENGINE
+  const audio = new Audio();
+  audio.crossOrigin = "anonymous";
+  let audioCtx = null;
+  let analyser = null;
+  let dataArray = null;
+  let eqFilters = [];
+
+  const canvas = document.getElementById("visualizerCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function showToast(msg, duration = 3400) {
+    const toast = document.getElementById("toastBox");
+    toast.textContent = msg;
+    toast.classList.remove("hidden");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.add("hidden"), duration);
+  }
+
+  function setSyncStatus(status, isError = false) {
+    const txt = document.getElementById("syncStatusText");
+    txt.textContent = status;
+    txt.className = isError ? "text-rose-400" : "text-slate-200";
+  }
+
+  // =========================================================================
+  // JSONBIN.IO V3 CLOUD DATABASE SYNC (LOAD & SAVE)
+  // =========================================================================
+  async function fetchPlaylistFromCloud(notify = false) {
+    setSyncStatus("Syncing...");
+    try {
+      const response = await fetch(`${JSONBIN_URL}/latest`, {
+        method: "GET",
+        headers: {
+          "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY,
+          "X-Bin-Meta": "false"
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data && Array.isArray(data.songs)) {
+        cloudData.songs = data.songs;
+        cloudData.globalCoverUrl = data.globalCoverUrl || "";
+        cloudData.adminPin = data.adminPin || CONFIG.ADMIN_PIN;
+      } else if (Array.isArray(data)) {
+        cloudData.songs = data;
+      } else {
+        cloudData.songs = [];
+      }
+
+      setSyncStatus("Online");
+      renderAllUI();
+
+      const sorted = getSortedSongs();
+      if (sorted.length > 0 && !currentSongId) {
+        selectSongById(sorted[0].id, false);
+      } else if (sorted.length === 0) {
+        resetPlayerDisplay();
+      } else {
+        updateCurrentSongCounters();
+      }
+
+      if (notify) showToast("Playlist berhasil disinkronkan dari Cloud!");
+    } catch (err) {
+      console.error("Gagal memuat JSONBin:", err);
+      setSyncStatus("Offline", true);
+      document.getElementById("playlistAccordionDrawer").innerHTML =
+        `<div class="text-center py-4 text-xs text-rose-400">Gagal memuat data Cloud (${err.message}).</div>`;
+    }
+  }
+
+  async function savePlaylistToCloud() {
+    setSyncStatus("Saving...");
+    try {
+      const response = await fetch(JSONBIN_URL, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY
+        },
+        body: JSON.stringify({
+          adminPin: cloudData.adminPin || CONFIG.ADMIN_PIN,
+          globalCoverUrl: cloudData.globalCoverUrl || "",
+          songs: cloudData.songs
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      setSyncStatus("Online");
+      renderAllUI();
+      return true;
+    } catch (err) {
+      console.error("Gagal menyimpan ke JSONBin:", err);
+      setSyncStatus("Sync Error", true);
+      showToast("Gagal menyimpan perubahan ke Cloud: " + err.message);
+      return false;
+    }
+  }
+
+  // =========================================================================
+  // PENGURUTAN A-Z BERDASARKAN JUDUL & BADGE NEW (48 JAM)
+  // =========================================================================
+  function getSortedSongs() {
+    return [...cloudData.songs].sort((a, b) =>
+      (a.title || "").localeCompare((b.title || ""), "id", { sensitivity: "base" })
+    );
+  }
+
+  function isNewTrack(song) {
+    if (!song.uploadedAt) return false;
+    return (Date.now() - Number(song.uploadedAt)) < TWO_DAYS_MS;
+  }
+
+  function getEffectiveCover(song) {
+    if (song && song.coverUrl && song.coverUrl.trim() !== "") return song.coverUrl;
+    if (cloudData.globalCoverUrl && cloudData.globalCoverUrl.trim() !== "") return cloudData.globalCoverUrl;
+    const anyCover = cloudData.songs.find(s => s.coverUrl && s.coverUrl.trim() !== "");
+    return anyCover ? anyCover.coverUrl : "";
+  }
+
+  // =========================================================================
+  // RENDER UI: PLAYLIST & KELOLA ADMIN
+  // =========================================================================
+  function renderAllUI() {
+    renderPlaylistAccordion();
+    renderAdminManageList();
+  }
+
+  function getFilteredSongs() {
+    const searchInput = document.getElementById("songSearchInput");
+    const query = searchInput ? searchInput.value.toLowerCase().trim() : "";
+    const sorted = getSortedSongs();
+    if (!query) return sorted;
+    return sorted.filter(song => 
+      (song.title && song.title.toLowerCase().includes(query)) ||
+      (song.artist && song.artist.toLowerCase().includes(query))
+    );
+  }
+
+  function renderPlaylistAccordion() {
+    const container = document.getElementById("playlistItemsContainer");
+    const countEl = document.getElementById("playlistTotalCount");
+    const sortedAll = getSortedSongs();
+    countEl.textContent = sortedAll.length;
+
+    const filtered = getFilteredSongs();
+
+    if (sortedAll.length === 0) {
+      container.innerHTML = `<div class="text-center py-4 text-xs text-slate-400">Belum ada lagu di Cloud. Buka Admin untuk upload.</div>`;
+      return;
+    }
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="text-center py-4 text-xs text-slate-400">Lagu tidak ditemukan.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map((song) => {
+      const active = song.id === currentSongId;
+      const newBadge = isNewTrack(song)
+        ? `<span class="ml-1.5 px-1.5 py-0.5 text-[9px] font-black tracking-wider uppercase rounded bg-gradient-to-r from-rose-600 to-amber-500 text-white shadow">NEW</span>`
+        : "";
+      const commentTotal = Array.isArray(song.comments) ? song.comments.length : (Number(song.comments) || 0);
+
+      // Indikator aktif (animasi gelombang audio kecil jika sedang diputar atau panah penunjuk)
+      const activeIndicator = active 
+        ? `<div class="flex items-center gap-0.5 mr-2">
+             <span class="w-1 h-3 bg-purple-400 rounded-full animate-pulse"></span>
+             <span class="w-1 h-4 bg-rose-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></span>
+             <span class="w-1 h-2.5 bg-cyan-400 rounded-full animate-pulse" style="animation-delay: 0.2s"></span>
+           </div>`
+        : "";
+
+      return `
+        <div onclick="selectSongById('${song.id}', true)"
+             class="flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition border ${
+               active
+                 ? "bg-purple-950/60 border-purple-500/70 shadow-inner"
+                 : "bg-[#141124] hover:bg-[#1e1a36] border-transparent"
+             }">
+          <div class="flex items-center min-w-0 pr-2 flex-1">
+            ${activeIndicator}
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center">
+                <span class="text-sm font-extrabold ${active ? 'text-purple-300' : 'text-white'} truncate">${escapeHTML(song.title)}</span>
+                ${newBadge}
+              </div>
+              <div class="text-[11px] font-medium text-slate-400 truncate mt-0.5">${escapeHTML(song.artist)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5 text-[11px] text-slate-300 shrink-0">
+            <span class="flex items-center gap-1"><span class="text-rose-500">♥</span> ${song.likes || 0}</span>
+            <span class="flex items-center gap-1"><span class="text-cyan-400">💬</span> ${commentTotal}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  // Event listener untuk kotak pencarian lagu
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "songSearchInput") {
+      renderPlaylistAccordion();
+    }
+  });
+
+  function renderAdminManageList() {
+    const container = document.getElementById("adminManageList");
+    const sorted = getSortedSongs();
+    if (sorted.length === 0) {
+      container.innerHTML = `<div class="text-center py-2 text-slate-500">Playlist masih kosong.</div>`;
+      return;
+    }
+
+    container.innerHTML = sorted.map((song) => `
+      <div class="flex items-center justify-between bg-[#19162b] px-3 py-2 rounded-lg border border-purple-500/15 gap-2">
+        <span class="text-xs font-semibold text-white truncate flex-1">${escapeHTML(song.title)} - ${escapeHTML(song.artist)}</span>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="startEditSong('${song.id}')" class="px-2.5 py-1 rounded bg-purple-600 hover:bg-purple-500 text-[10px] font-bold text-white">
+            Edit
+          </button>
+          <button type="button" onclick="deleteSongFromCloud('${song.id}')" class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-500 text-[10px] font-bold text-white">
+            Hapus
+          </button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function startEditSong(songId) {
+    const song = cloudData.songs.find(s => s.id === songId);
+    if (!song) return;
+
+    document.getElementById("adminEditSongId").value = song.id;
+    document.getElementById("adminSongTitle").value = song.title || "";
+    document.getElementById("adminSongArtist").value = song.artist || "";
+
+    const rawLyrics = Array.isArray(song.lyrics)
+      ? song.lyrics.map(item => item.time !== null ? `[${formatTime(item.time)}] ${item.text}` : item.text).join("\n")
+      : (typeof song.lyrics === "string" ? song.lyrics : "");
+    document.getElementById("adminLyricText").value = rawLyrics;
+
+    document.getElementById("adminMediaInputs").classList.add("hidden");
+    document.getElementById("adminFormHeader").textContent = `Edit Lagu & Lirik: ${song.title}`;
+    document.getElementById("btnCancelEdit").classList.remove("hidden");
+    document.getElementById("btnAdminUpload").textContent = "Simpan Perubahan Lirik & Info";
+    document.getElementById("adminFormBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const ms = Math.floor((sec % 1) * 100);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(2, "0")}`;
+  }
+
+  function resetAdminForm() {
+    document.getElementById("adminEditSongId").value = "";
+    document.getElementById("adminSongTitle").value = "";
+    document.getElementById("adminSongArtist").value = "";
+    document.getElementById("adminAudioFile").value = "";
+    document.getElementById("adminCoverFile").value = "";
+    document.getElementById("adminLyricText").value = "";
+    document.getElementById("adminMediaInputs").classList.remove("hidden");
+    document.getElementById("adminFormHeader").textContent = "Upload Lagu Baru ke Cloud";
+    document.getElementById("btnCancelEdit").classList.add("hidden");
+    document.getElementById("btnAdminUpload").textContent = "Upload & Simpan ke Cloud";
+  }
+
+  document.getElementById("btnCancelEdit").addEventListener("click", resetAdminForm);
+
+  function escapeHTML(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // =========================================================================
+  // PEMUTAR MUSIK & SINKRONISASI LIRIK
+  // =========================================================================
+  function resetPlayerDisplay() {
+    document.getElementById("nowTitle").textContent = "Belum Ada Lagu";
+    document.getElementById("nowArtist").textContent = "Klik Admin untuk upload lagu";
+    document.getElementById("vinylCoverImg").classList.add("hidden");
+    document.getElementById("vinylFallbackLogo").classList.remove("hidden");
+    document.getElementById("likeCountText").textContent = "0";
+  }
+
+  function getCurrentSong() {
+    return cloudData.songs.find(s => s.id === currentSongId) || null;
+  }
+
+  function updateCurrentSongCounters() {
+    const song = getCurrentSong();
+    if (!song) return;
+    document.getElementById("likeCountText").textContent = song.likes || 0;
+    const isLiked = likedSongIds.includes(song.id);
+    const heart = document.getElementById("iconHeart");
+    heart.setAttribute("fill", isLiked ? "currentColor" : "none");
+
+    const commentCount = Array.isArray(song.comments) ? song.comments.length : (Number(song.comments) || 0);
+    document.getElementById("commentCountText").textContent = commentCount > 0 ? `Komen (${commentCount})` : "Komen";
+  }
+
+  function selectSongById(id, autoPlay = true) {
+    const song = cloudData.songs.find(s => s.id === id);
+    if (!song) return;
+
+    currentSongId = song.id;
+    document.getElementById("nowTitle").textContent = song.title || "Tanpa Judul";
+    document.getElementById("nowArtist").textContent = song.artist || "HTR 7";
+
+    const coverUrl = getEffectiveCover(song);
+    const imgEl = document.getElementById("vinylCoverImg");
+    const logoEl = document.getElementById("vinylFallbackLogo");
+    if (coverUrl) {
+      imgEl.src = coverUrl;
+      imgEl.classList.remove("hidden");
+      logoEl.classList.add("hidden");
+    } else {
+      imgEl.classList.add("hidden");
+      logoEl.classList.remove("hidden");
+    }
+
+    updateCurrentSongCounters();
+    renderLyricsBox(song.lyrics || []);
+    renderPlaylistAccordion();
+
+    audio.src = song.audioUrl;
+    audio.load();
+
+    if (autoPlay) {
+      playTrack();
+    } else {
+      pauseTrack();
+    }
+  }
+
+  function playTrack() {
+    if (!currentSongId && cloudData.songs.length > 0) {
+      selectSongById(getSortedSongs()[0].id, true);
+      return;
+    }
+    if (!audio.src) {
+      showToast("Pilih lagu terlebih dahulu.");
+      return;
+    }
+
+    initWebAudio();
+    audio.play().then(() => {
+      isPlaying = true;
+      document.getElementById("vinylDisc").classList.add("playing");
+      document.getElementById("playPauseIcon").innerHTML = `<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>`;
+    }).catch((err) => {
+      console.warn("Playback error:", err);
+      showToast("Ketuk tombol Play sekali lagi untuk memutar audio.");
+    });
+  }
+
+  function pauseTrack() {
+    isPlaying = false;
+    audio.pause();
+    document.getElementById("vinylDisc").classList.remove("playing");
+    document.getElementById("playPauseIcon").innerHTML = `<polygon points="6 4 20 12 6 20 6 4"></polygon>`;
+  }
+
+  document.getElementById("btnPlayPause").addEventListener("click", () => {
+    if (isPlaying) pauseTrack();
+    else playTrack();
+  });
+
+  document.getElementById("btnPrev").addEventListener("click", () => {
+    const sorted = getSortedSongs();
+    if (sorted.length === 0) return;
+    const idx = sorted.findIndex(s => s.id === currentSongId);
+    const prevIdx = (idx - 1 + sorted.length) % sorted.length;
+    selectSongById(sorted[prevIdx].id, true);
+  });
+
+  document.getElementById("btnNext").addEventListener("click", () => playNextTrack());
+
+  function playNextTrack() {
+    const sorted = getSortedSongs();
+    if (sorted.length === 0) return;
+    if (isShuffle && sorted.length > 1) {
+      let randIdx;
+      const curIdx = sorted.findIndex(s => s.id === currentSongId);
+      do {
+        randIdx = Math.floor(Math.random() * sorted.length);
+      } while (randIdx === curIdx);
+      selectSongById(sorted[randIdx].id, true);
+      return;
+    }
+    const idx = sorted.findIndex(s => s.id === currentSongId);
+    const nextIdx = (idx + 1) % sorted.length;
+    selectSongById(sorted[nextIdx].id, true);
+  }
+
+  document.getElementById("btnShuffle").addEventListener("click", function () {
+    isShuffle = !isShuffle;
+    this.classList.toggle("control-btn-active", isShuffle);
+    showToast(isShuffle ? "Mode Acak (Shuffle) Menyala" : "Mode Acak Nonaktif");
+  });
+
+  document.getElementById("btnRepeat").addEventListener("click", function () {
+    repeatMode = (repeatMode + 1) % 3;
+    const badge = document.getElementById("repeatOneBadge");
+    if (repeatMode === 0) {
+      this.classList.remove("control-btn-active");
+      badge.classList.add("hidden");
+      showToast("Mode Ulang (Repeat) Nonaktif");
+    } else if (repeatMode === 1) {
+      this.classList.add("control-btn-active");
+      badge.classList.add("hidden");
+      showToast("Repeat All: Ulang Semua Lagu Menyala");
+    } else {
+      this.classList.add("control-btn-active");
+      badge.classList.remove("hidden");
+      showToast("Repeat One: Ulang 1 Lagu Menyala");
+    }
+  });
+
+  audio.addEventListener("ended", () => {
+    if (repeatMode === 2) {
+      audio.currentTime = 0;
+      playTrack();
+    } else if (repeatMode === 1) {
+      playNextTrack();
+    } else {
+      const sorted = getSortedSongs();
+      const idx = sorted.findIndex(s => s.id === currentSongId);
+      if (idx < sorted.length - 1) playNextTrack();
+      else pauseTrack();
+    }
+  });
+
+  const seekSlider = document.getElementById("seekSlider");
+  audio.addEventListener("timeupdate", () => {
+    if (!isNaN(audio.duration) && audio.duration > 0) {
+      seekSlider.value = (audio.currentTime / audio.duration) * 100;
+      document.getElementById("timeCurrent").textContent = formatDuration(audio.currentTime);
+      document.getElementById("timeTotal").textContent = formatDuration(audio.duration);
+      highlightCurrentLyric(audio.currentTime);
+    }
+  });
+
+  seekSlider.addEventListener("input", () => {
+    if (!isNaN(audio.duration) && audio.duration > 0) {
+      audio.currentTime = (seekSlider.value / 100) * audio.duration;
+    }
+  });
+
+  function formatDuration(sec) {
+    if (isNaN(sec)) return "00:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  // =========================================================================
+  // LIRIK POLOS AUTO-SCROLL & DRAWER TOGGLES
+  // =========================================================================
+  function parseLyricsInput(rawText) {
+    if (!rawText) return [];
+    const lines = rawText.split(/\r?\n/);
+    const regex = /\[(\d{2}):(\d{2})(?:\.(\d{2,3}))?\]/;
+    const parsed = [];
+
+    lines.forEach((line) => {
+      const match = regex.exec(line);
+      if (match) {
+        const min = parseInt(match[1], 10);
+        const sec = parseInt(match[2], 10);
+        const ms = match[3] ? parseInt(match[3].padEnd(3, "0"), 10) : 0;
+        const text = line.replace(regex, "").trim();
+        if (text) parsed.push({ time: min * 60 + sec + ms / 1000, text });
+      } else if (line.trim()) {
+        parsed.push({ time: null, text: line.trim() });
+      }
+    });
+    return parsed;
+  }
+
+  function renderLyricsBox(lyricsArr) {
+    const box = document.getElementById("lyricsDrawer");
+    if (!lyricsArr || lyricsArr.length === 0) {
+      box.innerHTML = `<p class="text-xs text-slate-400">Lirik belum tersedia untuk lagu ini.</p>`;
+      return;
+    }
+    box.innerHTML = lyricsArr
+      .map((item, i) => `<p id="lyr-${i}" class="lyric-line text-xs text-slate-400 transition">${escapeHTML(item.text)}</p>`)
+      .join("");
+  }
+
+  function highlightCurrentLyric(curTime) {
+    const song = getCurrentSong();
+    if (!song || !Array.isArray(song.lyrics) || song.lyrics.length === 0) return;
+
+    let activeIdx = -1;
+    for (let i = 0; i < song.lyrics.length; i++) {
+      if (song.lyrics[i].time !== null && curTime >= song.lyrics[i].time) {
+        activeIdx = i;
+      }
+    }
+
+    if (activeIdx !== -1) {
+      const lineEls = document.querySelectorAll(".lyric-line");
+      lineEls.forEach((el, idx) => {
+        if (idx === activeIdx) {
+          el.classList.remove("text-slate-400", "text-xs");
+          el.classList.add("text-purple-400", "font-bold", "text-sm");
+          // Auto-scroll dimatikan sesuai permintaan (bebas scroll manual)
+        } else {
+          el.classList.add("text-slate-400", "text-xs");
+          el.classList.remove("text-purple-400", "font-bold", "text-sm");
+        }
+      });
+    }
+  }
+
+  document.getElementById("btnLyricsToggle").addEventListener("click", function () {
+    const lyr = document.getElementById("lyricsDrawer");
+    const eq = document.getElementById("eqDrawer");
+    eq.classList.add("hidden");
+    document.getElementById("btnEqToggle").classList.remove("border-purple-500");
+    lyr.classList.toggle("hidden");
+    this.classList.toggle("border-purple-500", !lyr.classList.contains("hidden"));
+  });
+
+  document.getElementById("btnEqToggle").addEventListener("click", function () {
+    const eq = document.getElementById("eqDrawer");
+    const lyr = document.getElementById("lyricsDrawer");
+    lyr.classList.add("hidden");
+    document.getElementById("btnLyricsToggle").classList.remove("border-purple-500");
+    eq.classList.toggle("hidden");
+    this.classList.toggle("border-purple-500", !eq.classList.contains("hidden"));
+  });
+
+  document.getElementById("btnPlaylistToggle").addEventListener("click", function () {
+    const drawer = document.getElementById("playlistAccordionDrawer");
+    const chevron = document.getElementById("playlistChevron");
+    const isHidden = drawer.classList.toggle("hidden");
+    chevron.style.transform = isHidden ? "rotate(0deg)" : "rotate(180deg)";
+  });
+
+  // =========================================================================
+  // LIKE & KOMENTAR (UPDATE JSONBIN + NOTIFIKASI TELEGRAM LENGKAP)
+  // =========================================================================
+  document.getElementById("btnLike").addEventListener("click", async () => {
+    const song = getCurrentSong();
+    if (!song) {
+      showToast("Belum ada lagu yang dipilih.");
+      return;
+    }
+
+    const alreadyLiked = likedSongIds.includes(song.id);
+    if (alreadyLiked) {
+      likedSongIds = likedSongIds.filter(id => id !== song.id);
+      song.likes = Math.max(0, (Number(song.likes) || 0) - 1);
+    } else {
+      likedSongIds.push(song.id);
+      song.likes = (Number(song.likes) || 0) + 1;
+    }
+
+    localStorage.setItem(LOCAL_LIKED_IDS_KEY, JSON.stringify(likedSongIds));
+    updateCurrentSongCounters();
+    renderPlaylistAccordion();
+
+    await savePlaylistToCloud();
+
+    if (!alreadyLiked) {
+      const msg =
+        `❤️ *LAGU DISUKAI (+1 SUKA)*\n` +
+        `Judul: ${song.title}\n` +
+        `Artis: ${song.artist}\n` +
+        `Judul & Artis: ${song.title} - ${song.artist}\n` +
+        `Status: Disukai / Bertambah 1 suka (Total Suka: ${song.likes})`;
+      sendTelegramMessage(msg);
+      showToast("Lagu disukai! Tersimpan di Cloud.");
+    }
+  });
+
+  document.getElementById("btnCommentOpen").addEventListener("click", () => {
+    const song = getCurrentSong();
+    if (!song) {
+      showToast("Pilih lagu terlebih dahulu.");
+      return;
+    }
+    renderCommentsList(song);
+    openModal("commentModal");
+  });
+
+  function renderCommentsList(song) {
+    const box = document.getElementById("commentsListBox");
+    const list = Array.isArray(song.comments) ? song.comments : [];
+    if (list.length === 0) {
+      box.innerHTML = `<p class="text-slate-500 text-center py-2">Belum ada komentar untuk lagu ini.</p>`;
+      return;
+    }
+    box.innerHTML = list.map(c => `
+      <div class="bg-[#141124] p-2 rounded-lg border border-purple-500/15">
+        <div class="font-bold text-purple-300 text-[11px]">${escapeHTML(c.author)}</div>
+        <div class="text-slate-200 text-xs mt-0.5">${escapeHTML(c.text)}</div>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("btnSubmitComment").addEventListener("click", async () => {
+    const song = getCurrentSong();
+    if (!song) return;
+
+    const author = document.getElementById("commentAuthorInput").value.trim() || "Pendengar";
+    const text = document.getElementById("commentBodyInput").value.trim();
+    if (!text) {
+      showToast("Tulis komentar terlebih dahulu!");
+      return;
+    }
+
+    if (!Array.isArray(song.comments)) song.comments = [];
+    song.comments.push({
+      author,
+      text,
+      createdAt: Date.now()
+    });
+
+    document.getElementById("commentBodyInput").value = "";
+    renderCommentsList(song);
+    updateCurrentSongCounters();
+    renderPlaylistAccordion();
+
+    await savePlaylistToCloud();
+
+    const msg =
+      `💬 *KOMENTAR BARU*\n` +
+      `Judul: ${song.title}\n` +
+      `Artis: ${song.artist}\n` +
+      `Judul & Artis: ${song.title} - ${song.artist}\n` +
+      `Status: ${author} Mengomentari: "${text}"`;
+    sendTelegramMessage(msg);
+    showToast("Komentar terkirim ke Cloud & Telegram!");
+  });
+
+  function sendTelegramMessage(text) {
+    if (!CONFIG.TELEGRAM_BOT_TOKEN || !CONFIG.TELEGRAM_CHAT_ID) return;
+    fetch(`https://api.telegram.org/bot${CONFIG.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: CONFIG.TELEGRAM_CHAT_ID,
+        text: text,
+        parse_mode: "Markdown"
+      })
+    }).catch(e => console.warn("Telegram error:", e));
+  }
+
+  // =========================================================================
+  // ADMIN PANEL: CLOUDINARY UPLOAD + JSONBIN SAVE + EDIT LAGU
+  // =========================================================================
+  function openModal(id) {
+    document.getElementById(id).classList.remove("hidden");
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.add("hidden");
+    if (id === "adminModal") {
+      resetAdminForm();
+    }
+  }
+
+  let brandTapCount = 0;
+  let brandTapTimer = null;
+
+  document.getElementById("brandSecretArea").addEventListener("click", () => {
+    brandTapCount++;
+    clearTimeout(brandTapTimer);
+    brandTapTimer = setTimeout(() => {
+      brandTapCount = 0;
+    }, 2000);
+
+    if (brandTapCount >= 5) {
+      brandTapCount = 0;
+      const adminBtn = document.getElementById("adminAccessBtn");
+      const isNowHidden = adminBtn.classList.toggle("hidden");
+      showToast(isNowHidden ? "Mode Admin disembunyikan." : "Tombol Admin aktif!");
+    }
+  });
+
+  document.getElementById("adminAccessBtn").addEventListener("click", () => {
+    document.getElementById("adminPinInput").value = "";
+    openModal("pinModal");
+  });
+
+  document.getElementById("btnVerifyPin").addEventListener("click", () => {
+    const pin = document.getElementById("adminPinInput").value.trim();
+    const activePin = cloudData.adminPin || CONFIG.ADMIN_PIN;
+    if (pin === activePin) {
+      closeModal("pinModal");
+      renderAdminManageList();
+      openModal("adminModal");
+    } else {
+      showToast("PIN Admin salah!");
+    }
+  });
+
+  document.getElementById("btnUpdateAdminPin").addEventListener("click", async () => {
+    const newPin = document.getElementById("newAdminPinInput").value.trim();
+    if (newPin.length < 4) {
+      showToast("PIN baru minimal 4 karakter!");
+      return;
+    }
+    const btn = document.getElementById("btnUpdateAdminPin");
+    btn.disabled = true;
+    btn.textContent = "Menyimpan...";
+    try {
+      cloudData.adminPin = newPin;
+      const ok = await savePlaylistToCloud();
+      if (ok) {
+        document.getElementById("newAdminPinInput").value = "";
+        showToast("PIN Admin berhasil diperbarui & tersimpan di Cloud!");
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Simpan PIN";
+    }
+  });
+
+  async function uploadToCloudinary(file, resourceType) {
+    const url = `https://api.cloudinary.com/v1_1/${CONFIG.CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", CONFIG.CLOUDINARY_UPLOAD_PRESET);
+
+    const res = await fetch(url, { method: "POST", body: formData });
+    const data = await res.json();
+    if (!res.ok) {
+      const msg = data.error?.message || "Upload gagal";
+      if (msg.toLowerCase().includes("preset")) {
+        throw new Error(`Upload preset '${CONFIG.CLOUDINARY_UPLOAD_PRESET}' harus diset ke 'Unsigned' di dashboard Cloudinary.`);
+      }
+      throw new Error(msg);
+    }
+    return data.secure_url;
+  }
+
+  document.getElementById("btnAdminUpload").addEventListener("click", async () => {
+    const editSongId = document.getElementById("adminEditSongId").value.trim();
+    const titleInput = document.getElementById("adminSongTitle").value.trim();
+    const artistInput = document.getElementById("adminSongArtist").value.trim();
+    const audioFile = document.getElementById("adminAudioFile").files[0];
+    const coverFile = document.getElementById("adminCoverFile").files[0];
+    const lyricFile = document.getElementById("adminLyricFile").files[0];
+    const lyricText = document.getElementById("adminLyricText").value.trim();
+    const btn = document.getElementById("btnAdminUpload");
+
+    let rawLyrics = lyricText;
+    if (lyricFile) {
+      rawLyrics = await lyricFile.text();
+    }
+    const parsedLyrics = parseLyricsInput(rawLyrics);
+
+    // MODE EDIT LAGU & LIRIK
+    if (editSongId) {
+      if (!titleInput) {
+        showToast("Judul lagu tidak boleh kosong!");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Menyimpan perubahan ke Cloud...";
+      try {
+        const songIdx = cloudData.songs.findIndex(s => s.id === editSongId);
+        if (songIdx !== -1) {
+          cloudData.songs[songIdx].title = titleInput;
+          cloudData.songs[songIdx].artist = artistInput || "Hitoriko 7";
+          cloudData.songs[songIdx].lyrics = parsedLyrics;
+
+          const saved = await savePlaylistToCloud();
+          if (saved) {
+            if (currentSongId === editSongId) {
+              document.getElementById("nowTitle").textContent = cloudData.songs[songIdx].title;
+              document.getElementById("nowArtist").textContent = cloudData.songs[songIdx].artist;
+              renderLyricsBox(cloudData.songs[songIdx].lyrics);
+            }
+            resetAdminForm();
+            showToast("Lirik & info lagu berhasil diperbarui!");
+          }
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Upload & Simpan ke Cloud";
+      }
+      return;
+    }
+
+    // MODE UPLOAD LAGU BARU
+    if (!audioFile) {
+      showToast("Pilih file audio (.mp3) terlebih dahulu!");
+      return;
+    }
+
+    const cleanFileName = audioFile.name.replace(/\.[^/.]+$/, "");
+    let finalTitle = titleInput || cleanFileName;
+    let finalArtist = artistInput || "Hitoriko 7";
+    if (!titleInput && cleanFileName.includes(" - ")) {
+      const parts = cleanFileName.split(" - ");
+      finalTitle = parts[0].trim();
+      finalArtist = parts.slice(1).join(" - ").trim();
+    }
+
+    btn.disabled = true;
+    try {
+      btn.textContent = "1/3 Mengupload Audio ke Cloudinary...";
+      const audioUrl = await uploadToCloudinary(audioFile, "video");
+
+      let coverUrl = "";
+      if (coverFile) {
+        btn.textContent = "2/3 Mengupload Cover ke Cloudinary...";
+        coverUrl = await uploadToCloudinary(coverFile, "image");
+      }
+
+      btn.textContent = "3/3 Menyimpan Playlist ke JSONBin...";
+      const newTrack = {
+        id: "trk_" + Date.now(),
+        title: finalTitle,
+        artist: finalArtist,
+        audioUrl: audioUrl,
+        coverUrl: coverUrl,
+        lyrics: parsedLyrics,
+        likes: 0,
+        comments: [],
+        uploadedAt: Date.now()
+      };
+
+      cloudData.songs.push(newTrack);
+      const saved = await savePlaylistToCloud();
+
+      if (saved) {
+        resetAdminForm();
+        if (!currentSongId) {
+          selectSongById(newTrack.id, false);
+        }
+        showToast("Lagu tersimpan di Cloud! Panel Admin tetap terbuka.");
+      }
+    } catch (err) {
+      showToast("Error: " + err.message, 5000);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Upload & Simpan ke Cloud";
+    }
+  });
+
+  document.getElementById("btnSaveGlobalCover").addEventListener("click", async () => {
+    const file = document.getElementById("globalCoverFile").files[0];
+    if (!file) {
+      showToast("Pilih gambar cover global terlebih dahulu!");
+      return;
+    }
+    const btn = document.getElementById("btnSaveGlobalCover");
+    btn.disabled = true;
+    btn.textContent = "Uploading...";
+    try {
+      const url = await uploadToCloudinary(file, "image");
+      cloudData.globalCoverUrl = url;
+      await savePlaylistToCloud();
+      if (currentSongId) selectSongById(currentSongId, isPlaying);
+      document.getElementById("globalCoverFile").value = "";
+      showToast("Cover Default Global berhasil diperbarui!");
+    } catch (err) {
+      showToast("Gagal upload cover: " + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Set Cover";
+    }
+  });
+
+  async function deleteSongFromCloud(songId) {
+    cloudData.songs = cloudData.songs.filter(s => s.id !== songId);
+    if (currentSongId === songId) {
+      pauseTrack();
+      currentSongId = null;
+    }
+    const ok = await savePlaylistToCloud();
+    if (ok) {
+      const sorted = getSortedSongs();
+      if (sorted.length > 0 && !currentSongId) selectSongById(sorted[0].id, false);
+      else if (sorted.length === 0) resetPlayerDisplay();
+      showToast("Lagu dihapus dari Cloud!");
+    }
+  }
+
+  // =========================================================================
+  // WEB AUDIO EQUALIZER & RAINBOW VISUALIZER
+  // =========================================================================
+  function initWebAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return;
+    }
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      const source = audioCtx.createMediaElementSource(audio);
+      const freqs = [60, 230, 910, 3600, 14000];
+      let prev = source;
+
+      freqs.forEach((f, idx) => {
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = idx === 0 ? "lowshelf" : idx === freqs.length - 1 ? "highshelf" : "peaking";
+        filter.frequency.value = f;
+        filter.gain.value = 0;
+        prev.connect(filter);
+        prev = filter;
+        eqFilters.push(filter);
+      });
+
+      prev.connect(analyser);
+      analyser.connect(audioCtx.destination);
+    } catch (e) {
+      console.warn("Web Audio fallback:", e);
+    }
+  }
+
+  document.querySelectorAll(".eq-vslider").forEach((slider) => {
+    slider.addEventListener("input", function () {
+      const idx = Number(this.dataset.eq);
+      if (eqFilters[idx]) eqFilters[idx].gain.value = parseFloat(this.value);
+    });
+  });
+
+  function resizeVisualizer() {
+    canvas.width = canvas.parentElement.clientWidth || 380;
+    canvas.height = canvas.parentElement.clientHeight || 56;
+  }
+  window.addEventListener("resize", resizeVisualizer);
+  resizeVisualizer();
+
+  let phase = 0;
+  function animateVisualizer() {
+    requestAnimationFrame(animateVisualizer);
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const bars = 40;
+    const gap = 3;
+    const barW = (w - (bars - 1) * gap) / bars;
+
+    if (analyser && isPlaying && dataArray) {
+      analyser.getByteFrequencyData(dataArray);
+    }
+    phase += 0.05;
+
+    for (let i = 0; i < bars; i++) {
+      let val = 0;
+      if (isPlaying && dataArray && dataArray.length > 0) {
+        const idx = Math.floor((i / bars) * (dataArray.length * 0.7));
+        val = dataArray[idx] || 0;
+        if (val < 18) val = 18 + Math.abs(Math.sin(phase + i * 0.3)) * 22;
+      } else {
+        val = 10 + Math.abs(Math.sin(phase + i * 0.25)) * 16;
+      }
+
+      const barH = Math.max(4, (val / 255) * (h - 8));
+      const x = i * (barW + gap);
+      const y = h - barH - 2;
+      const hue = (i / bars) * 320 + phase * 12;
+
+      ctx.fillStyle = `hsl(${hue % 360}, 90%, 60%)`;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, barW, barH, 3);
+      else ctx.rect(x, y, barW, barH);
+      ctx.fill();
+    }
+  }
+  animateVisualizer();
+
+  // =========================================================================
+  // INISIALISASI SAAT HALAMAN DIMUAT
+  // =========================================================================
+  window.addEventListener("DOMContentLoaded", () => {
+    fetchPlaylistFromCloud(false);
+  });
+</script>
+</body>
+</html>
