@@ -1,0 +1,2903 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTR-7 MUSIC - Cloud Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-outer: #09080f;
+      --bg-card: #110f1d;
+      --bg-btn: #19162b;
+      --bg-btn-hover: #24203d;
+      --neon-purple: #a855f7;
+      --blood-red: #e11d48;
+      --cyan-accent: #22d3ee;
+      --border-subtle: rgba(168, 85, 247, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1b112c 0%, var(--bg-outer) 70%);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 10px 14px 104px 14px;
+      margin: 0;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(180deg, #141124 0%, #0d0b17 100%);
+      border-radius: 28px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85), 0 0 32px rgba(168, 85, 247, 0.14), 0 0 18px rgba(34, 211, 238, 0.08);
+      padding: 16px;
+      position: relative;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .floating-player-dock {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      background: rgba(15, 12, 27, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid rgba(168, 85, 247, 0.35);
+      border-left: 1px solid rgba(168, 85, 247, 0.2);
+      border-right: 1px solid rgba(168, 85, 247, 0.2);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px)) 14px;
+      box-shadow: 0 -12px 35px rgba(0, 0, 0, 0.85), 0 0 20px rgba(168, 85, 247, 0.16);
+      z-index: 40;
+    }
+
+    .upward-playlist-popover {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #0e0b1a;
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      border-radius: 20px;
+      box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.85), 0 0 22px rgba(168, 85, 247, 0.2);
+      z-index: 45;
+      overflow: hidden;
+    }
+
+    .online-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .vinyl-disc {
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      background:
+        radial-gradient(circle, #1e1836 0%, #0b0914 75%) padding-box,
+        conic-gradient(from 0deg, var(--cyan-accent), #38bdf8, var(--neon-purple), #c084fc, var(--blood-red), #9f1239, #4c1d95, var(--cyan-accent)) border-box;
+      box-shadow: 0 0 26px rgba(168, 85, 247, 0.32), 0 0 14px rgba(34, 211, 238, 0.14), inset 0 0 22px rgba(225, 29, 72, 0.22);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: transform 0.3s ease;
+    }
+
+    .vinyl-grooves {
+      position: absolute;
+      inset: 4px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.16);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .vinyl-disc.playing {
+      animation: spinVinyl 16s linear infinite;
+    }
+
+    .vinyl-disc.playing .vinyl-art,
+    .vinyl-disc.playing .vinyl-grooves {
+      animation: spinVinyl 16s linear infinite;
+    }
+
+    @keyframes spinVinyl {
+      100% { transform: rotate(360deg); }
+    }
+
+    .vinyl-art {
+      position: absolute;
+      width: 93%;
+      height: 93%;
+      border-radius: 50%;
+      object-fit: cover;
+      z-index: 3;
+    }
+
+    .vinyl-hole {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #09080f;
+      border: 2px solid var(--blood-red);
+      box-shadow: 0 0 10px rgba(225, 29, 72, 0.6);
+      position: absolute;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    input[type="range"].cyber-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #231f3b;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].cyber-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon-purple), var(--blood-red));
+      box-shadow: 0 0 10px var(--neon-purple);
+      cursor: pointer;
+    }
+
+    input[type="range"].eq-vslider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 8px;
+      height: 68px;
+      accent-color: #a855f7;
+      cursor: pointer;
+    }
+
+    .control-btn-active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(225, 29, 72, 0.32)) !important;
+      border-color: #c084fc !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 14px rgba(168, 85, 247, 0.65), inset 0 0 8px rgba(225, 29, 72, 0.4);
+    }
+
+    #lyricsDrawer {
+      height: 112px;
+      scroll-behavior: smooth;
+      position: relative;
+    }
+
+    .lyric-line {
+      font-size: 14px;
+      line-height: 1.45;
+      min-height: 28px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      color: rgba(148, 163, 184, 0.48);
+      font-weight: 500;
+      transition: color 0.12s ease, opacity 0.12s ease;
+      cursor: pointer;
+    }
+
+    .lyric-line:hover {
+      color: rgba(226, 232, 240, 0.85);
+    }
+
+    .lyric-line.active-line {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #ffffff;
+      background: rgba(34, 211, 238, 0.16);
+      border: 1px solid rgba(168, 85, 247, 0.75);
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.55);
+    }
+
+    .lyric-line.static-line {
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    .marquee-inner.is-scrolling {
+      animation: marqueeLoop var(--marquee-duration, 10s) linear infinite;
+      padding-right: 36px;
+      will-change: transform;
+    }
+
+    @keyframes marqueeLoop {
+      0%, 18% { transform: translateX(0); }
+      78%, 92% { transform: translateX(var(--marquee-offset, -60px)); }
+      92.01% { transform: translateX(var(--marquee-reset, 60px)); }
+      100% { transform: translateX(0); }
+    }
+
+    .mini-eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 1.5px;
+      height: 11px;
+      width: 12px;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mini-eq-bar {
+      width: 2.5px;
+      height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #22d3ee, #c084fc);
+      animation: miniEqBounce 0.85s ease-in-out infinite;
+    }
+
+    .mini-eq-bar:nth-child(2) {
+      animation-delay: 0.2s;
+      height: 8px;
+    }
+
+    .mini-eq-bar:nth-child(3) {
+      animation-delay: 0.4s;
+      height: 6px;
+    }
+
+    .mini-eq-bars.paused .mini-eq-bar {
+      animation-play-state: paused;
+      height: 4px;
+    }
+
+    @keyframes miniEqBounce {
+      0%, 100% { height: 3px; }
+      50% { height: 11px; }
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #0d0b17; }
+    ::-webkit-scrollbar-thumb { background: #2e284d; border-radius: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- HEADER -->
+  <div class="flex items-center justify-between mb-5 gap-1.5">
+    <div class="flex items-center gap-2 select-none shrink-0">
+      <button id="btnUserProfileIcon" type="button" onclick="openUserProfileModal()" class="w-9 h-9 rounded-xl bg-purple-950/60 hover:bg-purple-900/70 border border-purple-500/40 flex items-center justify-center text-purple-400 shadow-inner overflow-hidden transition shrink-0" title="Profil User">
+        <img id="headerUserAvatarImg" src="" alt="Profil" class="w-full h-full object-cover hidden" />
+        <svg id="headerUserDefaultIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M9 18V5l12-2v13"></path>
+          <circle cx="6" cy="18" r="3"></circle>
+          <circle cx="18" cy="16" r="3"></circle>
+        </svg>
+      </button>
+      <div id="brandSecretArea" class="cursor-pointer" title="HTR-7 MUSIC">
+        <div class="text-sm font-extrabold tracking-wide text-white leading-tight">HTR-7 MUSIC</div>
+        <div id="headerUserSubtitle" class="text-[9px] font-bold tracking-widest text-rose-500 uppercase">CLOUD ENGINE</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <div id="syncStatusBadge" class="flex items-center gap-1.5 bg-[#19162b] border border-purple-500/25 px-2.5 py-1.5 rounded-full text-[11px] font-semibold text-slate-200">
+        <span class="online-dot"></span>
+        <span id="syncStatusText">Cloud Sync</span>
+      </div>
+
+      <button id="btnSidebarOpen" type="button" onclick="openSidebarDrawer()" class="w-9 h-9 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/30 flex items-center justify-center text-slate-200 hover:text-white transition relative" title="Menu Sidebar">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="18" x2="20" y2="18"></line>
+        </svg>
+        <span id="sidebarActiveDot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border border-[#0d0b17]"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- VINYL DISC -->
+  <div class="flex justify-center my-1">
+    <div id="vinylDisc" class="vinyl-disc">
+      <div class="vinyl-grooves"></div>
+      <span id="vinylFallbackLogo" class="text-2xl font-black tracking-widest bg-gradient-to-r from-purple-400 to-rose-500 bg-clip-text text-transparent z-10">HTR-7</span>
+      <img id="vinylCoverImg" src="" alt="Cover" class="vinyl-art hidden" />
+      <div class="vinyl-hole"></div>
+    </div>
+  </div>
+
+  <!-- NOW PLAYING INFO -->
+  <div class="text-center mt-2.5 mb-3 px-2">
+    <div id="nowTitleWrap" class="marquee-box">
+      <h1 id="nowTitle" class="marquee-inner text-lg font-extrabold text-white">Memuat Playlist...</h1>
+    </div>
+    <p id="nowArtist" class="text-xs font-medium text-slate-400 mt-0.5 truncate">HTR 7 Cloud</p>
+  </div>
+
+  <!-- TOP INFO BAR -->
+  <div class="grid grid-cols-3 gap-2 mb-3.5">
+    <div class="flex flex-col items-center justify-center py-1.5 px-2 rounded-xl bg-[#141124] border border-purple-500/15 text-slate-300 select-none">
+      <div class="flex items-center gap-1 text-xs font-bold text-rose-400">
+        <svg id="iconHeart" class="w-4 h-4 text-rose-500 shrink-0" viewBox="0 0 24 24" fill="#f43f5e" stroke="#f43f5e" stroke-width="1.5">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        </svg>
+        <span id="likeCountText">0</span>
+      </div>
+      <span class="text-[9px] font-semibold text-slate-400 leading-tight mt-0.5">Like</span>
+    </div>
+
+    <div onclick="openTopCommentsViewer()" title="Lihat Komentar Lagu" class="flex flex-col items-center justify-center py-1.5 px-2 rounded-xl bg-[#141124] hover:bg-[#1c1833] border border-purple-500/15 text-slate-300 select-none cursor-pointer transition">
+      <div class="flex items-center gap-1 text-xs font-bold text-cyan-300">
+        <svg class="w-4 h-4 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span id="commentCountText" class="truncate">0</span>
+      </div>
+      <span class="text-[9px] font-semibold text-slate-400 leading-tight mt-0.5">Komentar</span>
+    </div>
+
+    <button id="btnLyricsToggle" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/25 text-xs font-bold text-white transition">
+      <svg class="w-3.5 h-3.5 text-purple-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+        <path d="M19 10v1a7 7 0 0 1-14 0v-1"></path>
+        <line x1="12" y1="19" x2="12" y2="23"></line>
+      </svg>
+      <span>Lirik</span>
+    </button>
+  </div>
+
+  <!-- INLINE DRAWER: LIRIK -->
+  <div id="lyricsDrawer" class="hidden bg-[#0b0914] border border-purple-500/25 rounded-2xl px-3 py-2 mb-3.5 overflow-y-auto text-center space-y-1">
+    <p class="text-sm text-slate-400 py-6">Lirik belum tersedia untuk lagu ini.</p>
+  </div>
+
+  <!-- RAINBOW SPECTRUM VISUALIZER -->
+  <div class="w-full h-14 bg-[#0b0914] border border-purple-500/20 rounded-2xl mb-3.5 overflow-hidden relative">
+    <canvas id="visualizerCanvas" class="w-full h-full block"></canvas>
+    <button id="btnVisualizerVariant" type="button" onclick="cycleVisualizerVariant()" title="Ganti Varian Visualizer" class="absolute top-1.5 right-2 z-10 px-2 py-0.5 rounded-md bg-[#19162b]/85 hover:bg-[#24203d] border border-purple-500/30 text-[9px] font-bold text-purple-200 tracking-wide transition">
+      <span id="visualizerVariantLabel">Peak Dots</span>
+    </button>
+  </div>
+
+  <!-- MINIMAL GLOBAL CHAT (3 CHAT) -->
+  <div class="w-full bg-[#0b0914] border border-cyan-500/25 rounded-2xl p-2.5 space-y-2 shadow-[0_0_14px_rgba(34,211,238,0.06)]">
+    <div id="globalChatFeed" class="max-h-[84px] overflow-y-auto space-y-1 text-[11px] pr-0.5">
+      <div class="text-slate-500 text-center py-2">Belum ada chat global.</div>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <input id="globalChatInput" type="text" maxlength="180" placeholder="Tulis chat global..." class="flex-1 bg-[#19162b] border border-purple-500/25 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none focus:border-purple-400" />
+      <button id="btnSendGlobalChat" type="button" onclick="sendGlobalChatMessage()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-extrabold text-white shrink-0 hover:opacity-90 transition">
+        Kirim
+      </button>
+    </div>
+  </div>
+  <div class="h-28 w-full pointer-events-none" aria-hidden="true"></div>
+</div>
+
+<!-- FLOATING BOTTOM PLAYER DOCK -->
+<div class="floating-player-dock">
+  <div id="playlistDropdownBody" class="hidden upward-playlist-popover p-2.5">
+    <div class="flex items-center justify-between px-1 pb-2 mb-2 border-b border-purple-500/20">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-xs font-extrabold text-white">Daftar Playlist</span>
+        <span id="playlistHeaderCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">0 Lagu</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="shuffleAndPlayActivePlaylist()" title="Acak &amp; Putar" class="px-2 py-0.5 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-400/40 text-[10px] font-bold text-purple-200 hover:text-white transition">Acak &amp; Putar</button>
+        <button type="button" onclick="togglePlaylistDropdown()" class="px-2 py-0.5 rounded-lg bg-[#19162b] hover:bg-[#24203d] text-[10px] font-bold text-slate-300 hover:text-white">Tutup</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-1.5 mb-2.5">
+      <button id="tabAllSongs" type="button" onclick="switchPlaylistTab('all')" class="py-2 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-purple-600 to-rose-600 text-white shadow">
+        Semua Lagu (<span id="allCountBadge">0</span>)
+      </button>
+      <button id="tabMyPlaylist" type="button" onclick="switchPlaylistTab('my')" class="py-2 rounded-xl text-xs font-bold transition bg-[#19162b] text-slate-300 hover:text-white border border-purple-500/20">
+        Playlist Saya (<span id="myCountBadge">0</span>)
+      </button>
+    </div>
+
+    <div class="mb-2">
+      <input id="songSearchInput" type="text" placeholder="Cari judul atau artis..." class="w-full bg-[#19162b] border border-purple-500/25 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-purple-400" />
+    </div>
+
+    <div id="playlistItemsContainer" class="space-y-1.5 max-h-[48vh] overflow-y-auto pr-0.5">
+      <div class="text-center py-4 text-xs text-slate-400">Memuat daftar lagu...</div>
+    </div>
+  </div>
+
+  <div class="mb-2.5">
+    <input id="seekSlider" type="range" class="cyber-slider" value="0" min="0" max="100" step="0.1" />
+    <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-mono">
+      <span id="timeCurrent">00:00</span>
+      <span id="timeTotal">00:00</span>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-center gap-2">
+    <button id="btnShuffle" type="button" class="w-9 h-9 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 flex items-center justify-center text-slate-400 transition shrink-0" title="Acak">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"></path>
+      </svg>
+    </button>
+
+    <button id="btnPrev" type="button" class="w-9 h-9 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 flex items-center justify-center text-white transition shrink-0" title="Sebelumnya">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="4" x2="5" y2="20"></line>
+      </svg>
+    </button>
+
+    <button id="btnPlayPause" type="button" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-purple-600 via-fuchsia-600 to-rose-600 flex items-center justify-center text-white shadow-lg shadow-purple-900/50 hover:scale-105 active:scale-95 transition shrink-0" title="Putar / Jeda">
+      <svg id="playPauseIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+      </svg>
+    </button>
+
+    <button id="btnNext" type="button" class="w-9 h-9 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 flex items-center justify-center text-white transition shrink-0" title="Berikutnya">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="4" x2="19" y2="20"></line>
+      </svg>
+    </button>
+
+    <button id="btnRepeat" type="button" class="w-9 h-9 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 flex items-center justify-center text-slate-400 relative transition shrink-0" title="Ulang">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+        <polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+      </svg>
+      <span id="repeatOneBadge" class="hidden absolute top-1 right-1.5 text-[9px] font-black text-rose-500">1</span>
+    </button>
+  </div>
+
+  <!-- FULL-WIDTH PLAYLIST BUTTON BELOW CONTROLS -->
+  <button id="playlistDropdownToggle" type="button" onclick="togglePlaylistDropdown()" class="mt-2 w-full py-2 px-3 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-cyan-500/25 flex items-center justify-between text-xs font-extrabold text-white transition">
+    <span class="flex items-center gap-2">
+      <svg class="w-4 h-4 text-cyan-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 6V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1"></path>
+        <path d="M6 6h13"></path>
+        <path d="M6 18h13"></path>
+        <path d="M9 10h6"></path>
+        <path d="M9 14h4"></path>
+      </svg>
+      <span>Playlist</span>
+    </span>
+    <span class="text-[10px] text-slate-400">&uarr;</span>
+  </button>
+</div>
+
+<!-- SIDEBAR SLIDE-OVER DRAWER -->
+<div id="sidebarOverlay" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex justify-end">
+  <div class="w-full max-w-[320px] h-full bg-[#120f21] border-l border-purple-500/30 p-4 flex flex-col justify-between overflow-y-auto shadow-2xl">
+    <div class="space-y-4">
+      <div class="flex items-center justify-between border-b border-purple-500/20 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+          <h3 class="text-sm font-extrabold text-white tracking-wide">Menu &amp; Pengaturan</h3>
+        </div>
+        <button type="button" onclick="closeSidebarDrawer()" class="w-8 h-8 rounded-xl bg-[#19162b] hover:bg-[#24203d] text-slate-300 hover:text-white flex items-center justify-center text-base">&times;</button>
+      </div>
+
+      <div class="bg-[#0b0914] border border-amber-500/25 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-amber-400 flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2 2"></path>
+              <path d="M5 3L2 6"></path>
+              <path d="M22 6l-3-3"></path>
+            </svg>
+            <span>Timer Otomatis</span>
+          </span>
+          <span id="sleepTimerStatusText" class="text-[10px] font-mono font-bold text-slate-400">Nonaktif</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" onclick="setSleepTimer(0)" class="py-1.5 px-2 rounded-lg bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-[11px] font-semibold text-slate-300 transition">Matikan</button>
+          <button type="button" onclick="setSleepTimer(15)" class="py-1.5 px-2 rounded-lg bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-[11px] font-semibold text-white transition">15 Menit</button>
+          <button type="button" onclick="setSleepTimer(30)" class="py-1.5 px-2 rounded-lg bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-[11px] font-semibold text-white transition">30 Menit</button>
+          <button type="button" onclick="setSleepTimer(45)" class="py-1.5 px-2 rounded-lg bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-[11px] font-semibold text-white transition">45 Menit</button>
+          <button type="button" onclick="setSleepTimer(60)" class="py-1.5 px-2 rounded-lg bg-[#19162b] hover:bg-[#24203d] border border-purple-500/20 text-[11px] font-semibold text-white transition">60 Menit</button>
+          <button type="button" onclick="setSleepTimer('end_of_song')" class="py-1.5 px-2 rounded-lg bg-[#19162b] hover:bg-[#24203d] border border-amber-500/30 text-[11px] font-semibold text-amber-300 transition">Akhir Lagu</button>
+        </div>
+      </div>
+
+      <div class="bg-[#0b0914] border border-purple-500/25 rounded-2xl p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-purple-400 flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line>
+            </svg>
+            <span>Equalizer</span>
+          </span>
+          <button type="button" onclick="resetEqualizer()" class="text-[10px] text-slate-400 hover:text-white underline">Reset</button>
+        </div>
+        <div class="flex justify-around items-center pt-1">
+          <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+            <span>Boost</span>
+            <input type="range" class="eq-vslider" min="0" max="12" step="0.5" value="0" data-eq="boost">
+          </div>
+          <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+            <span>Bass</span>
+            <input type="range" class="eq-vslider" min="-12" max="12" value="2" data-eq="0">
+          </div>
+          <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+            <span>Vokal</span>
+            <input type="range" class="eq-vslider" min="-12" max="12" value="1" data-eq="1">
+          </div>
+          <div class="flex flex-col items-center gap-1 text-[10px] text-slate-400">
+            <span>Treble</span>
+            <input type="range" class="eq-vslider" min="-12" max="12" value="3" data-eq="2">
+          </div>
+        </div>
+      </div>
+
+      <button id="adminAccessBtn" type="button" class="hidden w-full py-3 px-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-extrabold text-white shadow-lg shadow-rose-900/30 flex items-center justify-between hover:opacity-95 transition">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Admin Panel Cloud</span>
+        </span>
+        <span>&rarr;</span>
+      </button>
+
+      <button id="btnAboutMe" type="button" onclick="closeSidebarDrawer(); openModal('aboutMeModal');" class="w-full py-3 px-3.5 rounded-2xl bg-[#19162b] hover:bg-[#24203d] border border-purple-500/30 text-xs font-extrabold text-white flex items-center justify-between transition">
+        <span class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span>About Me</span>
+        </span>
+        <span class="text-slate-400">&rarr;</span>
+      </button>
+    </div>
+
+    <div class="text-center text-[10px] text-slate-500 pt-4 border-t border-purple-500/15">
+      HTR-7 MUSIC &bull; Cloud Engine
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ABOUT ME -->
+<div id="aboutMeModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl space-y-3.5 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-purple-500/20 pb-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]"></span>
+        <h3 class="text-sm font-extrabold text-white">About Me</h3>
+      </div>
+      <button type="button" onclick="closeModal('aboutMeModal')" class="w-7 h-7 rounded-lg bg-[#19162b] text-slate-300 hover:text-white">&times;</button>
+    </div>
+
+    <div class="bg-[#0b0914] border border-purple-500/25 rounded-xl p-3.5 text-center">
+      <a href="https://taplink.cc/hito" target="_blank" rel="noopener noreferrer" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-purple-600 via-fuchsia-600 to-rose-600 text-xs font-extrabold text-white shadow-lg flex items-center justify-center gap-2 hover:opacity-95 transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
+        </svg>
+        <span>Tap Me</span>
+      </a>
+    </div>
+
+    <div class="bg-[#0b0914] border border-purple-500/20 rounded-xl p-3 space-y-1">
+      <div class="text-[11px] font-bold text-cyan-400">Tentang Aplikasi</div>
+      <p class="text-[11px] text-slate-300 leading-relaxed">
+        HTR-7 MUSIC - Cloud Engine adalah pemutar musik cloud pribadi yang dirancang ringan, responsif, mendukung lirik sinkron otomatis, pemutaran latar belakang, semua yang adalah pemikiran pribadi sang pembuat dibantu dengan AI termasuk lagu, aplikasi cover dll.
+      </p>
+    </div>
+
+    <div class="bg-[#0b0914] border border-purple-500/20 rounded-xl p-3 space-y-2">
+      <div class="text-[11px] font-bold text-purple-400">Kritik / Saran</div>
+      <textarea id="appFeedbackText" rows="3" placeholder="Tulis kritik atau saran..." class="w-full bg-[#19162b] border border-purple-500/25 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-purple-400"></textarea>
+      <button id="btnSendAppFeedback" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-extrabold text-white shadow-md hover:opacity-90 transition">
+        Kirim
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LIHAT KOMENTAR LAGU -->
+<div id="viewCommentsModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-purple-500/20 pb-3 mb-3">
+      <div class="min-w-0 pr-2">
+        <h3 class="text-sm font-bold text-cyan-400">Daftar Komentar</h3>
+        <p id="viewCommentsSongTitle" class="text-[11px] text-slate-300 truncate mt-0.5"></p>
+      </div>
+      <button type="button" onclick="closeModal('viewCommentsModal')" class="w-7 h-7 rounded-lg bg-[#19162b] text-slate-300 hover:text-white shrink-0">&times;</button>
+    </div>
+
+    <div id="viewCommentsListBox" class="max-h-56 overflow-y-auto space-y-2 bg-[#0b0914] p-2.5 rounded-xl border border-purple-500/15 text-xs">
+      <p class="text-slate-500 text-center">Belum ada komentar.</p>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: INPUT KOMENTAR LAGU -->
+<div id="commentModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl">
+    <div class="flex items-center justify-between border-b border-purple-500/20 pb-3 mb-3">
+      <div class="min-w-0 pr-2">
+        <h3 class="text-sm font-bold text-purple-400">Tulis Komentar</h3>
+        <p id="commentModalSongTitle" class="text-[11px] text-slate-300 truncate mt-0.5"></p>
+      </div>
+      <button type="button" onclick="closeModal('commentModal')" class="w-7 h-7 rounded-lg bg-[#19162b] text-slate-300 hover:text-white shrink-0">&times;</button>
+    </div>
+
+    <textarea id="commentBodyInput" rows="3" placeholder="Tulis komentar untuk lagu ini..." class="w-full bg-[#19162b] border border-purple-500/25 rounded-xl px-3 py-2 text-xs text-white mb-3 outline-none focus:border-purple-400"></textarea>
+    <button id="btnSubmitComment" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-bold text-white shadow-md hover:opacity-90 transition">
+      Kirim Komentar
+    </button>
+  </div>
+</div>
+
+<!-- MODAL: PROFIL USER (FOTO & NAMA) -->
+<div id="userProfileModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-xs bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl space-y-3.5">
+    <div class="flex items-center justify-between border-b border-purple-500/20 pb-3">
+      <h3 class="text-sm font-extrabold text-purple-400">Profil User</h3>
+      <button type="button" onclick="closeModal('userProfileModal')" class="w-7 h-7 rounded-lg bg-[#19162b] text-slate-300 hover:text-white">&times;</button>
+    </div>
+
+    <div class="flex flex-col items-center gap-2">
+      <div class="w-16 h-16 rounded-2xl bg-[#0b0914] border border-purple-500/35 overflow-hidden flex items-center justify-center text-purple-400">
+        <img id="profileModalPreviewImg" src="" alt="Preview" class="w-full h-full object-cover hidden" />
+        <svg id="profileModalDefaultIcon" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+      </div>
+      <input id="userProfilePhotoInput" type="file" accept="image/*" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+    </div>
+
+    <div>
+      <label class="block text-[10px] text-purple-300 mb-1">Nama</label>
+      <input id="userProfileNameInput" type="text" maxlength="40" placeholder="Masukkan nama..." class="w-full bg-[#19162b] border border-purple-500/25 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-purple-400" />
+    </div>
+
+    <div class="flex gap-2">
+      <button id="btnResetUserProfile" type="button" onclick="resetUserProfile()" class="px-3 py-2.5 rounded-xl bg-[#19162b] hover:bg-[#24203d] border border-rose-500/30 text-xs font-bold text-rose-300 hover:text-white transition shrink-0">
+        Reset
+      </button>
+      <button id="btnSaveUserProfile" type="button" onclick="saveUserProfile()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-extrabold text-white shadow-md hover:opacity-90 transition">
+        Simpan
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PIN ADMIN -->
+<div id="pinModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-xs bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl space-y-3.5">
+    <div class="flex items-center justify-between border-b border-purple-500/20 pb-3">
+      <h3 class="text-sm font-extrabold text-purple-400">Verifikasi PIN Admin</h3>
+      <button type="button" onclick="closeModal('pinModal')" class="w-7 h-7 rounded-lg bg-[#19162b] text-slate-300 hover:text-white">&times;</button>
+    </div>
+    <div>
+      <input id="adminPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Masukkan PIN..." class="w-full bg-[#19162b] border border-purple-500/25 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-purple-400" />
+    </div>
+    <button id="btnVerifyPin" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-extrabold text-white shadow-md hover:opacity-90 transition">
+      Masuk
+    </button>
+  </div>
+</div>
+
+<!-- MODAL: ADMIN PANEL -->
+<div id="adminModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+  <div class="w-full max-w-md bg-[#141124] border border-purple-500/30 rounded-2xl p-5 shadow-2xl max-h-[90vh] flex flex-col">
+    <div class="flex items-center justify-between border-b border-purple-500/20 pb-3 mb-3">
+      <div>
+        <h3 id="adminModalTitle" class="text-sm font-extrabold text-purple-400">Admin Panel Cloud</h3>
+        <p class="text-[10px] text-slate-400">Cloudinary Media + JSONBin v3 Database</p>
+      </div>
+      <button type="button" onclick="closeModal('adminModal')" class="w-8 h-8 rounded-lg bg-[#19162b] text-slate-300 hover:text-white flex items-center justify-center">&times;</button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button id="adminTabUploadBtn" type="button" onclick="switchAdminTab('upload')" class="py-2 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-purple-600 to-rose-600 text-white shadow">
+        + Upload Baru
+      </button>
+      <button id="adminTabManageBtn" type="button" onclick="switchAdminTab('manage')" class="py-2 rounded-xl text-xs font-bold transition bg-[#19162b] text-slate-300 hover:text-white border border-purple-500/20">
+        Edit &amp; Kelola Lagu
+      </button>
+    </div>
+
+    <div class="overflow-y-auto pr-1 space-y-4 flex-1">
+      <div id="adminSectionUpload" class="space-y-4">
+        <div class="bg-[#0b0914] border border-purple-500/20 rounded-xl p-3.5 space-y-2.5">
+          <div class="text-xs font-bold text-rose-400">Upload Lagu</div>
+
+          <div>
+            <label class="block text-[10px] text-purple-300 mb-1">1. File Audio (.mp3)*</label>
+            <input id="adminAudioFile" type="file" accept="audio/*" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+          </div>
+
+          <div>
+            <label class="block text-[10px] text-purple-300 mb-1">2. Cover Lagu</label>
+            <input id="adminCoverFile" type="file" accept="image/*" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+          </div>
+
+          <div>
+            <label class="block text-[10px] text-purple-300 mb-1">3. Teks Lirik</label>
+            <textarea id="adminLyricText" rows="4" placeholder="Contoh format waktu:&#10;[00:12.50] Baris lirik pertama&#10;[00:18.00] Baris lirik kedua" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2.5 py-1.5 text-[11px] text-white outline-none"></textarea>
+          </div>
+
+          <div id="uploadProgressBox" class="hidden space-y-1">
+            <div class="flex justify-between text-[10px] text-purple-300 font-semibold">
+              <span id="uploadStatusLabel">Mengupload...</span>
+              <span id="uploadPercentLabel">0%</span>
+            </div>
+            <div class="w-full h-2 bg-[#19162b] rounded-full overflow-hidden border border-purple-500/20">
+              <div id="uploadProgressBarFill" class="w-0 h-full bg-gradient-to-r from-purple-500 to-rose-500 transition-all duration-200"></div>
+            </div>
+          </div>
+
+          <button id="btnAdminUpload" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 text-xs font-extrabold text-white shadow-lg hover:opacity-90 transition">
+            UPLOAD
+          </button>
+        </div>
+
+        <div class="bg-[#0b0914] border border-purple-500/20 rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-bold text-cyan-400">Cover Default</div>
+          <div class="space-y-2">
+            <input id="globalCoverFile" type="file" accept="image/*" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+            <button id="btnSaveGlobalCover" type="button" class="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white">Set Cover</button>
+          </div>
+        </div>
+
+        <div class="bg-[#0b0914] border border-amber-500/25 rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-bold text-amber-400">Ganti PIN Admin</div>
+          <div class="flex items-center gap-2">
+            <input id="newAdminPinInput" type="text" maxlength="12" placeholder="PIN baru..." class="flex-1 bg-[#19162b] border border-purple-500/20 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-400" />
+            <button id="btnUpdateAdminPin" type="button" class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-[11px] font-bold text-white shrink-0">Simpan PIN</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="adminSectionManage" class="hidden space-y-3">
+        <div id="adminEditCard" class="hidden bg-[#0b0914] border border-amber-500/40 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div id="formModeTitle" class="text-xs font-extrabold text-amber-400 truncate pr-2">Edit Lagu</div>
+            <button type="button" onclick="cancelEditSongCard()" class="text-[10px] text-slate-400 hover:text-white underline shrink-0">Tutup Edit</button>
+          </div>
+          <input id="adminEditSongId" type="hidden" />
+
+          <div>
+            <label class="block text-[10px] text-purple-300 mb-1">Ganti File Audio (Kosongkan jika tetap)</label>
+            <input id="editAudioFile" type="file" accept="audio/*" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+          </div>
+
+          <div>
+            <label class="block text-[10px] text-purple-300 mb-1">Ganti Cover Lagu (Kosongkan jika tetap)</label>
+            <input id="editCoverFile" type="file" accept="image/*" class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2 py-1.5 text-[11px] text-slate-200" />
+          </div>
+
+          <div>
+            <label class="block text-[10px] text-purple-300 mb-1">Edit Teks Lirik Timestamp / Biasa</label>
+            <textarea id="editLyricText" rows="5" placeholder="[00:12.50] Baris lirik..." class="w-full bg-[#19162b] border border-purple-500/20 rounded-lg px-2.5 py-1.5 text-[11px] text-white outline-none"></textarea>
+          </div>
+
+          <div id="editProgressBox" class="hidden space-y-1">
+            <div class="flex justify-between text-[10px] text-amber-300 font-semibold">
+              <span id="editStatusLabel">Menyimpan...</span>
+              <span id="editPercentLabel">0%</span>
+            </div>
+            <div class="w-full h-2 bg-[#19162b] rounded-full overflow-hidden border border-amber-500/20">
+              <div id="editProgressBarFill" class="w-0 h-full bg-gradient-to-r from-amber-500 to-rose-500 transition-all duration-200"></div>
+            </div>
+          </div>
+
+          <div class="bg-[#141124] border border-purple-500/20 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-cyan-400">Komentar Lagu (<span id="adminEditCommentCount">0</span>)</span>
+              <span class="text-[9px] text-slate-400">Hapus komentar</span>
+            </div>
+            <div id="adminEditCommentsList" class="space-y-1.5 max-h-36 overflow-y-auto text-xs text-slate-400">
+              <div class="text-center py-2 text-[11px] text-slate-500">Belum ada komentar.</div>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="cancelEditSongCard()" class="flex-1 py-2 rounded-xl bg-[#19162b] text-xs font-bold text-slate-300">Batal</button>
+            <button id="btnAdminSaveEdit" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-rose-600 text-xs font-extrabold text-white shadow-lg hover:opacity-90 transition">
+              Simpan Perubahan
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-[#0b0914] border border-rose-500/25 rounded-xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-rose-400">Daftar Lagu Cloud</span>
+            <button type="button" onclick="fetchPlaylistFromCloud(true)" class="text-[10px] text-purple-400 underline">Refresh Cloud</button>
+          </div>
+          <div id="adminManageList" class="space-y-1.5 max-h-60 overflow-y-auto text-xs text-slate-400">
+            Memuat daftar...
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toastBox" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-[#19162b] border border-purple-500 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-2xl text-center max-w-[90vw]"></div>
+
+<script>
+  const CONFIG = {
+    CLOUDINARY_CLOUD_NAME: "bhm98upp",
+    CLOUDINARY_UPLOAD_PRESET: "htr7-music",
+    JSONBIN_BIN_ID: "6af2d0e4ffd5d16053b5f885",
+    JSONBIN_MASTER_KEY: "$2a$10$wX2WyCRkmHSO/H5HyzXQFOy6nZ5cB8HAjq.TS7cj5N6a5ekBAwt1W",
+    TELEGRAM_BOT_TOKEN: "9003796596:AAEJeijNYKP3ujTkrqRIZve6uoiEUkfCBBs",
+    TELEGRAM_CHAT_ID: "7281711738",
+    ADMIN_PIN: "7777"
+  };
+
+  const LOCAL_ACTIVE_BIN_KEY = "htr7_active_jsonbin_id_v1";
+  let activeBinId = (localStorage.getItem(LOCAL_ACTIVE_BIN_KEY) || CONFIG.JSONBIN_BIN_ID).trim();
+  let extraBinIds = [];
+  function getJsonBinUrl(binId = activeBinId) {
+    return `https://api.jsonbin.io/v3/b/${binId}`;
+  }
+  const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+  const LOCAL_LIKED_IDS_KEY = "htr7_liked_song_ids";
+  const LOCAL_MY_PLAYLIST_KEY = "htr7_my_custom_playlist_ids";
+  const LOCAL_USER_PROFILE_KEY = "htr7_user_profile_v1";
+  const LOCAL_GLOBAL_CHAT_KEY = "htr7_global_chat_v1";
+
+  let globalChatMessages = [];
+  try {
+    const savedChat = JSON.parse(localStorage.getItem(LOCAL_GLOBAL_CHAT_KEY) || "[]");
+    if (Array.isArray(savedChat)) {
+      globalChatMessages = savedChat.slice(-3);
+    }
+  } catch (e) {}
+
+  function renderGlobalChatFeed() {
+    const feed = document.getElementById("globalChatFeed");
+    if (!feed) return;
+    const recent = globalChatMessages.slice(-3);
+    if (recent.length === 0) {
+      feed.innerHTML = `<div class="text-slate-500 text-center py-2">Belum ada chat global.</div>`;
+      return;
+    }
+    feed.innerHTML = recent.map((m) => `
+      <div class="flex items-center gap-1.5 bg-[#141124] px-2 py-1 rounded-lg border border-purple-500/15">
+        ${m.photo ? `<img src="${m.photo}" alt="Avatar" class="w-4 h-4 rounded-full object-cover shrink-0" />` : `<span class="w-4 h-4 rounded-full bg-purple-900/70 text-[9px] font-bold text-purple-200 flex items-center justify-center shrink-0">${escapeHTML((m.name || "U").charAt(0).toUpperCase())}</span>`}
+        <span class="font-bold text-purple-300 shrink-0">${escapeHTML(m.name || "User")}:</span>
+        <span class="text-slate-200 truncate">${escapeHTML(m.text || "")}</span>
+      </div>
+    `).join("");
+  }
+
+  function sendGlobalChatMessage() {
+    if (!userProfile || !userProfile.name || !userProfile.name.trim() || !userProfile.photo || !userProfile.photo.trim()) {
+      openUserProfileModal();
+      showToast("Isi foto profil dan nama dulu");
+      return;
+    }
+    const input = document.getElementById("globalChatInput");
+    if (!input) return;
+    const text = input.value.trim();
+    if (!text) {
+      showToast("Tulis pesan dulu");
+      return;
+    }
+    globalChatMessages.push({
+      name: userProfile.name || "User",
+      photo: userProfile.photo || "",
+      text: text
+    });
+    globalChatMessages = globalChatMessages.slice(-3);
+    try {
+      localStorage.setItem(LOCAL_GLOBAL_CHAT_KEY, JSON.stringify(globalChatMessages));
+    } catch (e) {}
+    input.value = "";
+    renderGlobalChatFeed();
+    sendTelegramMessage(`🌐 *CHAT GLOBAL*\nDari: ${userProfile.name}\nPesan: "${text}"`);
+  }
+
+  const globalChatInputEl = document.getElementById("globalChatInput");
+  if (globalChatInputEl) {
+    globalChatInputEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendGlobalChatMessage();
+      }
+    });
+  }
+
+  const commentBodyInputEl = document.getElementById("commentBodyInput");
+  if (commentBodyInputEl) {
+    commentBodyInputEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById("btnSubmitComment").click();
+      }
+    });
+  }
+
+  const appFeedbackTextEl = document.getElementById("appFeedbackText");
+  if (appFeedbackTextEl) {
+    appFeedbackTextEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById("btnSendAppFeedback").click();
+      }
+    });
+  }
+
+  let userProfile = { name: "", photo: "" };
+  try {
+    const savedProf = JSON.parse(localStorage.getItem(LOCAL_USER_PROFILE_KEY) || "{}");
+    if (savedProf && typeof savedProf === "object") {
+      userProfile = {
+        name: String(savedProf.name || ""),
+        photo: String(savedProf.photo || "")
+      };
+    }
+  } catch (e) {}
+  let draftProfilePhoto = userProfile.photo || "";
+
+  function applyUserProfileToHeader() {
+    const imgEl = document.getElementById("headerUserAvatarImg");
+    const defIcon = document.getElementById("headerUserDefaultIcon");
+    const subEl = document.getElementById("headerUserSubtitle");
+    if (imgEl && defIcon) {
+      if (userProfile.photo) {
+        imgEl.src = userProfile.photo;
+        imgEl.classList.remove("hidden");
+        defIcon.classList.add("hidden");
+      } else {
+        imgEl.src = "";
+        imgEl.classList.add("hidden");
+        defIcon.classList.remove("hidden");
+      }
+    }
+    if (subEl) {
+      subEl.textContent = userProfile.name ? userProfile.name : "CLOUD ENGINE";
+    }
+  }
+
+  function openUserProfileModal() {
+    draftProfilePhoto = userProfile.photo || "";
+    const nameInput = document.getElementById("userProfileNameInput");
+    const fileInput = document.getElementById("userProfilePhotoInput");
+    const prevImg = document.getElementById("profileModalPreviewImg");
+    const defIcon = document.getElementById("profileModalDefaultIcon");
+
+    if (nameInput) nameInput.value = userProfile.name || "";
+    if (fileInput) fileInput.value = "";
+    if (prevImg && defIcon) {
+      if (draftProfilePhoto) {
+        prevImg.src = draftProfilePhoto;
+        prevImg.classList.remove("hidden");
+        defIcon.classList.add("hidden");
+      } else {
+        prevImg.src = "";
+        prevImg.classList.add("hidden");
+        defIcon.classList.remove("hidden");
+      }
+    }
+    openModal("userProfileModal");
+  }
+
+  function saveUserProfile() {
+    const nameInput = document.getElementById("userProfileNameInput");
+    const cleanName = nameInput ? nameInput.value.trim() : "";
+    userProfile = {
+      name: cleanName,
+      photo: draftProfilePhoto || ""
+    };
+    try {
+      localStorage.setItem(LOCAL_USER_PROFILE_KEY, JSON.stringify(userProfile));
+    } catch (e) {
+      showToast("Foto terlalu besar untuk disimpan");
+      return;
+    }
+    applyUserProfileToHeader();
+    closeModal("userProfileModal");
+    showToast("Tersimpan");
+  }
+
+  function resetUserProfile() {
+    draftProfilePhoto = "";
+    userProfile = { name: "", photo: "" };
+    try {
+      localStorage.removeItem(LOCAL_USER_PROFILE_KEY);
+    } catch (e) {}
+    const nameInput = document.getElementById("userProfileNameInput");
+    const fileInput = document.getElementById("userProfilePhotoInput");
+    const prevImg = document.getElementById("profileModalPreviewImg");
+    const defIcon = document.getElementById("profileModalDefaultIcon");
+    if (nameInput) nameInput.value = "";
+    if (fileInput) fileInput.value = "";
+    if (prevImg && defIcon) {
+      prevImg.src = "";
+      prevImg.classList.add("hidden");
+      defIcon.classList.remove("hidden");
+    }
+    applyUserProfileToHeader();
+    closeModal("userProfileModal");
+    showToast("Profil direset");
+  }
+
+  document.getElementById("userProfilePhotoInput").addEventListener("change", function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = function () {
+        const maxSize = 160;
+        let w = img.width;
+        let h = img.height;
+        if (w > h && w > maxSize) {
+          h = Math.round((h * maxSize) / w);
+          w = maxSize;
+        } else if (h >= w && h > maxSize) {
+          w = Math.round((w * maxSize) / h);
+          h = maxSize;
+        }
+        const c = document.createElement("canvas");
+        c.width = w;
+        c.height = h;
+        const cctx = c.getContext("2d");
+        cctx.drawImage(img, 0, 0, w, h);
+        draftProfilePhoto = c.toDataURL("image/jpeg", 0.8);
+        const prevImg = document.getElementById("profileModalPreviewImg");
+        const defIcon = document.getElementById("profileModalDefaultIcon");
+        if (prevImg && defIcon) {
+          prevImg.src = draftProfilePhoto;
+          prevImg.classList.remove("hidden");
+          defIcon.classList.add("hidden");
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  let cloudData = {
+    adminPin: CONFIG.ADMIN_PIN,
+    globalCoverUrl: "",
+    songs: []
+  };
+  let currentSongId = null;
+  let activeCommentSongId = null;
+  let isPlaying = false;
+  let isShuffle = false;
+  let repeatMode = 0;
+  let searchQuery = "";
+  let activeTab = "all";
+  let isPlaylistDropdownOpen = false;
+  let screenWakeLock = null;
+  let sleepTimerEndTime = null;
+  let sleepTimerInterval = null;
+  let sleepAfterCurrentSong = false;
+  let likedSongIds = JSON.parse(localStorage.getItem(LOCAL_LIKED_IDS_KEY) || "[]");
+  let myPlaylistIds = JSON.parse(localStorage.getItem(LOCAL_MY_PLAYLIST_KEY) || "[]");
+  let activeParsedLyrics = [];
+  let currentActiveLyricIdx = -1;
+
+  const audio = new Audio();
+  audio.crossOrigin = "anonymous";
+  audio.preload = "auto";
+  let audioCtx = null;
+  let analyser = null;
+  let dataArray = null;
+  let eqFilters = [];
+  let volumeBoostNode = null;
+
+  const canvas = document.getElementById("visualizerCanvas");
+  const ctx = canvas.getContext("2d");
+
+  function showToast(msg, duration = 1200) {
+    const toast = document.getElementById("toastBox");
+    toast.textContent = msg;
+    toast.classList.remove("hidden");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => toast.classList.add("hidden"), duration);
+  }
+
+  function setSyncStatus(status, isError = false) {
+    const txt = document.getElementById("syncStatusText");
+    txt.textContent = status;
+    txt.className = isError ? "text-rose-400" : "text-slate-200";
+  }
+
+  async function requestScreenWakeLock() {
+    if (!("wakeLock" in navigator)) return;
+    try {
+      if (screenWakeLock !== null && !screenWakeLock.released) return;
+      screenWakeLock = await navigator.wakeLock.request("screen");
+      screenWakeLock.addEventListener("release", () => {
+        screenWakeLock = null;
+      });
+    } catch (err) {}
+  }
+
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible") {
+      await requestScreenWakeLock();
+    }
+  });
+
+  ["click", "touchstart"].forEach((evt) => {
+    document.addEventListener(evt, () => {
+      if (!screenWakeLock || screenWakeLock.released) {
+        requestScreenWakeLock();
+      }
+    }, { passive: true });
+  });
+
+  function updateMediaSessionMetadata(song) {
+    if (!("mediaSession" in navigator) || !song) return;
+    const coverUrl = getEffectiveCover(song);
+    const artwork = coverUrl ? [{ src: coverUrl, sizes: "256x256", type: "image/png" }] : [];
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: song.title || "HTR-7 MUX",
+        artist: cleanArtistDisplay(song.artist) || "HTR 7 Cloud",
+        album: "HTR-7 MUX - Cloud Engine",
+        artwork: artwork
+      });
+    } catch (e) {}
+  }
+
+  function updateMediaSessionPlaybackState(playing) {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+    } catch (e) {}
+  }
+
+  function initMediaSessionHandlers() {
+    if (!("mediaSession" in navigator)) return;
+    const handlers = [
+      ["play", () => playTrack()],
+      ["pause", () => pauseTrack()],
+      ["previoustrack", () => {
+        const sorted = getActiveFilteredSongs();
+        if (sorted.length === 0) return;
+        const idx = sorted.findIndex(s => s.id === currentSongId);
+        const prevIdx = (idx - 1 + sorted.length) % sorted.length;
+        selectSongById(sorted[prevIdx].id, true);
+      }],
+      ["nexttrack", () => playNextTrack()],
+      ["seekto", (d) => { if (d.seekTime != null && !isNaN(audio.duration)) audio.currentTime = d.seekTime; }]
+    ];
+    handlers.forEach(([action, fn]) => {
+      try { navigator.mediaSession.setActionHandler(action, fn); } catch (e) {}
+    });
+  }
+
+  async function ensureAudioContextActive() {
+    if (audioCtx && audioCtx.state === "suspended") {
+      try { await audioCtx.resume(); } catch (e) {}
+    }
+  }
+
+  async function fetchPlaylistFromCloud(notify = false) {
+    setSyncStatus("Syncing...");
+    try {
+      let response = await fetch(`${getJsonBinUrl(activeBinId)}/latest?nocache=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY,
+          "X-Bin-Meta": "false"
+        }
+      });
+      if (!response.ok && activeBinId !== CONFIG.JSONBIN_BIN_ID) {
+        activeBinId = CONFIG.JSONBIN_BIN_ID;
+        localStorage.removeItem(LOCAL_ACTIVE_BIN_KEY);
+        response = await fetch(`${getJsonBinUrl(activeBinId)}/latest?nocache=${Date.now()}`, {
+          method: "GET",
+          cache: "no-store",
+          headers: {
+            "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY,
+            "X-Bin-Meta": "false"
+          }
+        });
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const raw = await response.json();
+      const data = (raw && raw.record && typeof raw.record === "object")
+        ? raw.record
+        : (raw && raw.data && typeof raw.data === "object")
+          ? raw.data
+          : raw;
+      let mergedSongs = [];
+      if (data && Array.isArray(data.songs)) {
+        mergedSongs = [...data.songs];
+        cloudData.globalCoverUrl = data.globalCoverUrl || "";
+        cloudData.adminPin = data.adminPin || CONFIG.ADMIN_PIN;
+        extraBinIds = Array.isArray(data.extraBins) ? data.extraBins.filter(Boolean) : [];
+      } else if (Array.isArray(data)) {
+        mergedSongs = [...data];
+        extraBinIds = [];
+      } else {
+        mergedSongs = [];
+        extraBinIds = [];
+      }
+
+      // Ambil lagu tambahan dari Bin pecahan (jika ada) supaya bebas batas 100KB
+      if (extraBinIds.length > 0) {
+        for (const shardId of extraBinIds) {
+          try {
+            const sRes = await fetch(`${getJsonBinUrl(shardId)}/latest?nocache=${Date.now()}`, {
+              method: "GET",
+              cache: "no-store",
+              headers: {
+                "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY,
+                "X-Bin-Meta": "false"
+              }
+            });
+            if (sRes.ok) {
+              const sRaw = await sRes.json();
+              const sData = (sRaw && sRaw.record) ? sRaw.record : sRaw;
+              if (sData && Array.isArray(sData.songs)) {
+                mergedSongs.push(...sData.songs);
+              }
+            }
+          } catch (shardErr) {}
+        }
+      }
+
+      // Pastikan tidak ada ID lagu duplikat
+      const seenIds = new Set();
+      cloudData.songs = mergedSongs.filter((item) => {
+        if (!item || !item.id || seenIds.has(item.id)) return false;
+        seenIds.add(item.id);
+        return true;
+      });
+      setSyncStatus("Online");
+      renderAllUI();
+      const sorted = getActiveFilteredSongs();
+      if (sorted.length > 0 && !currentSongId) {
+        selectSongById(sorted[0].id, false);
+      } else if (sorted.length === 0 && cloudData.songs.length > 0 && !currentSongId) {
+        selectSongById(getSortedSongs()[0].id, false);
+      } else if (cloudData.songs.length === 0) {
+        resetPlayerDisplay();
+      } else {
+        updateCurrentSongCounters();
+      }
+      if (notify) showToast("Playlist berhasil disinkronkan dari Cloud!");
+    } catch (err) {
+      setSyncStatus("Offline", true);
+      const listEl = document.getElementById("playlistItemsContainer");
+      if (listEl) {
+        listEl.innerHTML = `<div class="text-center py-4 text-xs text-rose-400">Gagal memuat Cloud (${escapeHTML(err.message)}).</div>`;
+      }
+      const titleEl = document.getElementById("nowTitle");
+      if (titleEl && titleEl.textContent === "Memuat Playlist...") {
+        titleEl.textContent = "Gagal Memuat Playlist";
+      }
+    }
+  }
+
+  function escapeHTML(str) {
+    return String(str || "").replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function cleanArtistDisplay(artist) {
+    const raw = String(artist || "HTR 7 Cloud").trim();
+    const cleaned = raw.replace(/(?:[\s\-–—]+)\d+$/, "").trim();
+    return cleaned || "HTR 7 Cloud";
+  }
+
+  function getSortedSongs() {
+    return [...(cloudData.songs || [])].sort((a, b) =>
+      String(a.title || "").localeCompare(String(b.title || ""), "id", { sensitivity: "base" })
+    );
+  }
+
+  function getSortedSongs() {
+    return [...(cloudData.songs || [])].sort((a, b) => {
+      const titleA = String(a && a.title ? a.title : "").trim();
+      const titleB = String(b && b.title ? b.title : "").trim();
+      const byTitle = titleA.localeCompare(titleB, "id", { sensitivity: "base", numeric: true });
+      if (byTitle !== 0) return byTitle;
+
+      const artistA = cleanArtistDisplay(a && a.artist ? a.artist : "");
+      const artistB = cleanArtistDisplay(b && b.artist ? b.artist : "");
+      return artistA.localeCompare(artistB, "id", { sensitivity: "base", numeric: true });
+    });
+  }
+
+  function getActiveFilteredSongs() {
+    let list = getSortedSongs();
+    if (activeTab === "my") {
+      list = list.filter(s => myPlaylistIds.includes(s.id));
+    }
+    const q = searchQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter(s =>
+        String(s.title || "").toLowerCase().includes(q) ||
+        String(cleanArtistDisplay(s.artist)).toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }
+
+  function getCurrentSong() {
+    return (cloudData.songs || []).find(s => s.id === currentSongId) || null;
+  }
+
+  function getEffectiveCover(song) {
+    if (song && song.coverUrl) return song.coverUrl;
+    if (cloudData.globalCoverUrl) return cloudData.globalCoverUrl;
+    return "";
+  }
+
+  function updateCurrentSongCounters() {
+    const song = getCurrentSong();
+    const likeEl = document.getElementById("likeCountText");
+    const commentEl = document.getElementById("commentCountText");
+    if (!song) {
+      if (likeEl) likeEl.textContent = "0";
+      if (commentEl) commentEl.textContent = "0";
+      return;
+    }
+    if (likeEl) likeEl.textContent = String(Number(song.likes) || 0);
+    if (commentEl) commentEl.textContent = String(Array.isArray(song.comments) ? song.comments.length : 0);
+  }
+
+  function resetPlayerDisplay() {
+    currentSongId = null;
+    document.getElementById("nowTitle").textContent = "Belum ada lagu";
+    document.getElementById("nowArtist").textContent = "HTR 7 Cloud";
+    const coverImg = document.getElementById("vinylCoverImg");
+    const fallbackLogo = document.getElementById("vinylFallbackLogo");
+    if (coverImg) { coverImg.src = ""; coverImg.classList.add("hidden"); }
+    if (fallbackLogo) fallbackLogo.classList.remove("hidden");
+    updateCurrentSongCounters();
+    renderLyricsBox([]);
+  }
+
+  function applyMarqueeToLongTitles() {
+    const wrap = document.getElementById("nowTitleWrap");
+    const el = document.getElementById("nowTitle");
+    if (!wrap || !el) return;
+    el.classList.remove("is-scrolling");
+    el.style.removeProperty("--marquee-offset");
+    el.style.removeProperty("--marquee-reset");
+    el.style.removeProperty("--marquee-duration");
+    if (el.scrollWidth > wrap.clientWidth + 6) {
+      const diff = el.scrollWidth - wrap.clientWidth + 24;
+      el.style.setProperty("--marquee-offset", `-${diff}px`);
+      el.style.setProperty("--marquee-reset", `${wrap.clientWidth}px`);
+      el.style.setProperty("--marquee-duration", `${Math.max(8, Math.min(18, diff / 18))}s`);
+      el.classList.add("is-scrolling");
+    }
+  }
+
+  function selectSongById(songId, autoPlay = true) {
+    const song = (cloudData.songs || []).find(s => s.id === songId);
+    if (!song) return;
+    const isSameSong = currentSongId === song.id;
+    currentSongId = song.id;
+
+    document.getElementById("nowTitle").textContent = song.title || "Tanpa Judul";
+    document.getElementById("nowArtist").textContent = cleanArtistDisplay(song.artist);
+    applyMarqueeToLongTitles();
+
+    const coverUrl = getEffectiveCover(song);
+    const coverImg = document.getElementById("vinylCoverImg");
+    const fallbackLogo = document.getElementById("vinylFallbackLogo");
+    if (coverUrl && coverImg && fallbackLogo) {
+      coverImg.src = coverUrl;
+      coverImg.classList.remove("hidden");
+      fallbackLogo.classList.add("hidden");
+      coverImg.onerror = () => {
+        coverImg.classList.add("hidden");
+        fallbackLogo.classList.remove("hidden");
+      };
+    } else if (coverImg && fallbackLogo) {
+      coverImg.classList.add("hidden");
+      fallbackLogo.classList.remove("hidden");
+    }
+
+    updateCurrentSongCounters();
+    renderLyricsBox(song.lyrics || []);
+    updateMediaSessionMetadata(song);
+
+    if (!isSameSong || !audio.src || audio.src !== song.audioUrl) {
+      audio.src = song.audioUrl || "";
+      document.getElementById("seekSlider").value = 0;
+      document.getElementById("timeCurrent").textContent = "00:00";
+      document.getElementById("timeTotal").textContent = "00:00";
+    }
+
+    renderPlaylistContainer();
+    if (autoPlay) {
+      playTrack();
+    }
+  }
+
+  async function playTrack() {
+    if (!currentSongId) {
+      const sorted = getActiveFilteredSongs();
+      if (sorted.length > 0) {
+        selectSongById(sorted[0].id, true);
+      }
+      return;
+    }
+    initWebAudio();
+    await ensureAudioContextActive();
+    try {
+      await audio.play();
+      isPlaying = true;
+      updateMediaSessionPlaybackState(true);
+      document.getElementById("vinylDisc").classList.add("playing");
+      document.getElementById("playPauseIcon").innerHTML = `<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>`;
+      renderPlaylistContainer();
+    } catch (err) {
+      isPlaying = false;
+    }
+  }
+
+  function togglePlaylistDropdown() {
+    const body = document.getElementById("playlistDropdownBody");
+    if (!body) return;
+    isPlaylistDropdownOpen = !isPlaylistDropdownOpen;
+    body.classList.toggle("hidden", !isPlaylistDropdownOpen);
+    if (isPlaylistDropdownOpen) {
+      renderPlaylistContainer();
+    }
+  }
+
+  function switchPlaylistTab(tab) {
+    activeTab = tab === "my" ? "my" : "all";
+    const tabAll = document.getElementById("tabAllSongs");
+    const tabMy = document.getElementById("tabMyPlaylist");
+    if (tabAll && tabMy) {
+      if (activeTab === "all") {
+        tabAll.className = "py-2 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-purple-600 to-rose-600 text-white shadow";
+        tabMy.className = "py-2 rounded-xl text-xs font-bold transition bg-[#19162b] text-slate-300 hover:text-white border border-purple-500/20";
+      } else {
+        tabMy.className = "py-2 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-purple-600 to-rose-600 text-white shadow";
+        tabAll.className = "py-2 rounded-xl text-xs font-bold transition bg-[#19162b] text-slate-300 hover:text-white border border-purple-500/20";
+      }
+    }
+    renderPlaylistContainer();
+  }
+
+  function shuffleAndPlayActivePlaylist() {
+    const list = getActiveFilteredSongs();
+    if (list.length === 0) {
+      showToast("Daftar lagu kosong.");
+      return;
+    }
+    isShuffle = true;
+    const btnShuffle = document.getElementById("btnShuffle");
+    if (btnShuffle) btnShuffle.classList.add("control-btn-active");
+    const pick = list[Math.floor(Math.random() * list.length)];
+    selectSongById(pick.id, true);
+    showToast("Memutar acak dari playlist!");
+  }
+
+  function toggleMyPlaylistSong(songId) {
+    if (myPlaylistIds.includes(songId)) {
+      myPlaylistIds = myPlaylistIds.filter(id => id !== songId);
+      showToast("Dihapus dari Playlist Saya");
+    } else {
+      myPlaylistIds.push(songId);
+      showToast("Ditambahkan ke Playlist Saya");
+    }
+    localStorage.setItem(LOCAL_MY_PLAYLIST_KEY, JSON.stringify(myPlaylistIds));
+    updatePlaylistBadges();
+    renderPlaylistContainer();
+  }
+
+  function updatePlaylistBadges() {
+    const totalAll = (cloudData.songs || []).length;
+    const validMy = myPlaylistIds.filter(id => (cloudData.songs || []).some(s => s.id === id));
+    if (validMy.length !== myPlaylistIds.length) {
+      myPlaylistIds = validMy;
+      localStorage.setItem(LOCAL_MY_PLAYLIST_KEY, JSON.stringify(myPlaylistIds));
+    }
+    const allBadge = document.getElementById("allCountBadge");
+    const myBadge = document.getElementById("myCountBadge");
+    const headerBadge = document.getElementById("playlistHeaderCountBadge");
+    if (allBadge) allBadge.textContent = String(totalAll);
+    if (myBadge) myBadge.textContent = String(myPlaylistIds.length);
+    if (headerBadge) headerBadge.textContent = `${totalAll} Lagu`;
+  }
+
+  function renderPlaylistContainer() {
+    const container = document.getElementById("playlistItemsContainer");
+    if (!container) return;
+    const list = getActiveFilteredSongs();
+    if (list.length === 0) {
+      container.innerHTML = `<div class="text-center py-4 text-xs text-slate-400">Tidak ada lagu ditemukan.</div>`;
+      return;
+    }
+    container.innerHTML = list.map((s, idx) => {
+      const isCurrent = s.id === currentSongId;
+      const isLiked = likedSongIds.includes(s.id);
+      const inMy = myPlaylistIds.includes(s.id);
+      const isNew = (Date.now() - (Number(s.uploadedAt) || 0)) < SEVEN_DAYS_MS;
+      const titleLen = String(s.title || "").length;
+      const travelPx = Math.max(40, (titleLen - 20) * 6);
+      const resetPx = 140;
+      const titleClass = titleLen > 22
+        ? "marquee-inner text-xs font-bold inline-block whitespace-nowrap is-scrolling"
+        : "text-xs font-bold truncate";
+      const leftIndicator = isCurrent
+        ? `<span class="mini-eq-bars ${isPlaying ? "" : "paused"}" title="Sedang Diputar"><span class="mini-eq-bar"></span><span class="mini-eq-bar"></span><span class="mini-eq-bar"></span></span>`
+        : `<span class="text-[10px] font-bold text-slate-500 w-4 text-center shrink-0">${idx + 1}</span>`;
+      return `
+        <div id="playlistItem_${s.id}" class="flex items-center justify-between gap-2 p-2 rounded-xl border overflow-hidden transition ${isCurrent ? "bg-purple-950/60 border-purple-400/60" : "bg-[#141124] hover:bg-[#1b1730] border-purple-500/15"}">
+          <button type="button" onclick="selectSongById('${s.id}', true)" class="flex-1 min-w-0 overflow-hidden text-left flex items-center gap-2">
+            ${leftIndicator}
+            <div class="min-w-0 flex-1 overflow-hidden">
+              <div class="flex items-center gap-1.5 min-w-0 overflow-hidden">
+                <div class="marquee-box flex-1 min-w-0 overflow-hidden">
+                  <span style="--marquee-offset: -${travelPx}px; --marquee-reset: ${resetPx}px; --marquee-duration: ${Math.max(8, Math.min(18, (travelPx + resetPx) / 20))}s;" class="${titleClass} ${isCurrent ? "text-cyan-300" : "text-white"}">${escapeHTML(s.title)}</span>
+                </div>
+                ${isNew ? `<span class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[8px] font-black tracking-wider shrink-0">NEW</span>` : ""}
+              </div>
+              <div class="text-[10px] text-slate-400 truncate">${escapeHTML(cleanArtistDisplay(s.artist))}</div>
+            </div>
+          </button>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" onclick="toggleLikeSong('${s.id}')" class="px-1.5 py-1 rounded-lg bg-[#19162b] hover:bg-[#24203d] flex flex-col items-center justify-center min-w-[38px] ${isLiked ? "text-rose-400" : "text-slate-400"}" title="Like">
+              <span class="text-[10px] font-bold leading-tight">♥ ${Number(s.likes) || 0}</span>
+              <span class="text-[8px] font-semibold text-slate-400 leading-tight">Like</span>
+            </button>
+            <button type="button" onclick="openCommentModalForSong('${s.id}')" class="px-1.5 py-1 rounded-lg bg-[#19162b] hover:bg-[#24203d] flex flex-col items-center justify-center min-w-[38px] text-cyan-300" title="Komen">
+              <span class="flex items-center gap-0.5 text-[10px] font-bold leading-tight">
+                <svg class="w-3 h-3 text-cyan-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>${(Array.isArray(s.comments) ? s.comments.length : 0)}</span>
+              </span>
+              <span class="text-[8px] font-semibold text-slate-400 leading-tight">Komen</span>
+            </button>
+            <button type="button" onclick="toggleMyPlaylistSong('${s.id}')" class="px-1.5 py-1 rounded-lg ${inMy ? "bg-purple-600/40 border border-purple-400/50 text-amber-300" : "bg-[#19162b] hover:bg-[#24203d] text-slate-300 hover:text-white"} flex flex-col items-center justify-center min-w-[40px]" title="Favorit">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="${inMy ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+              <span class="text-[8px] font-semibold ${inMy ? "text-amber-200" : "text-slate-400"} leading-tight mt-0.5">Favorit</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function renderAdminManageList() {
+    const listEl = document.getElementById("adminManageList");
+    if (!listEl) return;
+    const songs = getSortedSongs();
+    if (songs.length === 0) {
+      listEl.innerHTML = `<div class="text-center py-3 text-xs text-slate-500">Belum ada lagu di Cloud.</div>`;
+      return;
+    }
+    listEl.innerHTML = songs.map(s => `
+      <div class="flex items-center justify-between gap-2 bg-[#141124] px-2.5 py-2 rounded-lg border border-purple-500/15">
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-bold text-white truncate">${escapeHTML(s.title)}</div>
+          <div class="text-[10px] text-slate-400 truncate">${escapeHTML(cleanArtistDisplay(s.artist))}</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="openEditSongModal('${s.id}')" class="px-2 py-1 rounded bg-amber-600 hover:bg-amber-500 text-[10px] font-bold text-white">Edit</button>
+          <button type="button" onclick="deleteSongFromCloud('${s.id}')" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-[10px] font-bold text-white">Hapus</button>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderAllUI() {
+    updatePlaylistBadges();
+    renderPlaylistContainer();
+    renderAdminManageList();
+  }
+
+  async function testJsonBinConnection() {
+    showToast("Mengecek JSONBin...", 2000);
+    try {
+      const res = await fetch(`${getJsonBinUrl(activeBinId)}/latest?nocache=${Date.now()}`, {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY,
+          "X-Bin-Meta": "false"
+        }
+      });
+      if (res.ok) {
+        showToast("JSONBin OK! Koneksi & Key Valid.", 2500);
+      } else {
+        let msg = `HTTP ${res.status}`;
+        try {
+          const j = await res.json();
+          if (j && j.message) msg = j.message;
+        } catch (e) {}
+        showToast(`JSONBin Ditolak: ${msg}`, 3500);
+      }
+    } catch (err) {
+      showToast(`Koneksi Error: ${err.message}`, 3500);
+    }
+  }
+
+  async function savePlaylistToCloud() {
+    // Ringkas struktur lagu agar jauh lebih hemat byte (< 100KB per bin)
+    const compactSongs = (cloudData.songs || []).map((s) => {
+      const compactLyrics = Array.isArray(s.lyrics)
+        ? s.lyrics.map((l) => {
+            if (typeof l === "object" && l !== null) {
+              return typeof l.time === "number"
+                ? { time: Number(l.time.toFixed(2)), text: String(l.text || "") }
+                : { text: String(l.text || "") };
+            }
+            return { text: String(l || "") };
+          })
+        : [];
+      return {
+        id: String(s.id || ("trk_" + Date.now())),
+        title: String(s.title || "Tanpa Judul"),
+        artist: String(s.artist || "HTR 7"),
+        audioUrl: String(s.audioUrl || ""),
+        coverUrl: String(s.coverUrl || ""),
+        lyrics: compactLyrics,
+        likes: Number(s.likes) || 0,
+        comments: Array.isArray(s.comments) ? s.comments.slice(-30) : [],
+        uploadedAt: Number(s.uploadedAt) || Date.now()
+      };
+    });
+
+    // Bagi lagu ke beberapa potongan maksimal ~75 KB per Bin agar selalu lolos batas 100 KB Free Plan JSONBin
+    const MAX_CHUNK_BYTES = 75000;
+    const chunks = [[]];
+    let currentBytes = 400;
+
+    for (const songObj of compactSongs) {
+      const itemSize = new Blob([JSON.stringify(songObj)]).size + 4;
+      if (chunks[chunks.length - 1].length > 0 && (currentBytes + itemSize) > MAX_CHUNK_BYTES) {
+        chunks.push([songObj]);
+        currentBytes = 400 + itemSize;
+      } else {
+        chunks[chunks.length - 1].push(songObj);
+        currentBytes += itemSize;
+      }
+    }
+
+    try {
+      const neededExtraCount = Math.max(0, chunks.length - 1);
+      const updatedExtraIds = [];
+
+      // Simpan potongan ke-2 dst ke Bin tambahan
+      for (let i = 0; i < neededExtraCount; i++) {
+        const shardPayload = { songs: chunks[i + 1] };
+        let shardId = extraBinIds[i] || "";
+
+        if (shardId) {
+          const putShard = await fetch(getJsonBinUrl(shardId), {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY
+            },
+            body: JSON.stringify(shardPayload)
+          });
+          if (!putShard.ok) shardId = "";
+        }
+
+        if (!shardId) {
+          const createShard = await fetch("https://api.jsonbin.io/v3/b", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY,
+              "X-Bin-Name": `htr7-shard-${i + 1}`
+            },
+            body: JSON.stringify(shardPayload)
+          });
+          if (!createShard.ok) {
+            let errMsg = `HTTP ${createShard.status}`;
+            try {
+              const ej = await createShard.json();
+              if (ej && ej.message) errMsg = ej.message;
+            } catch (e) {}
+            return { ok: false, error: `Shard gagal: ${errMsg}` };
+          }
+          const createdJson = await createShard.json();
+          shardId = createdJson && createdJson.metadata && createdJson.metadata.id;
+        }
+
+        if (shardId) updatedExtraIds.push(shardId);
+      }
+
+      extraBinIds = updatedExtraIds;
+
+      // Simpan potongan utama + daftar ID pecahan ke Bin utama
+      const mainPayload = {
+        adminPin: String(cloudData.adminPin || CONFIG.ADMIN_PIN),
+        globalCoverUrl: String(cloudData.globalCoverUrl || ""),
+        extraBins: extraBinIds,
+        songs: chunks[0]
+      };
+
+      const res = await fetch(getJsonBinUrl(activeBinId), {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Master-Key": CONFIG.JSONBIN_MASTER_KEY
+        },
+        body: JSON.stringify(mainPayload)
+      });
+
+      if (res.ok) {
+        cloudData.songs = compactSongs;
+        return { ok: true };
+      }
+
+      let errDetail = `HTTP ${res.status}`;
+      try {
+        const errJson = await res.json();
+        if (errJson && errJson.message) errDetail = errJson.message;
+      } catch (parseErr) {}
+
+      return { ok: false, error: errDetail };
+    } catch (e) {
+      return { ok: false, error: e && e.message ? e.message : "Koneksi JSONBin terputus" };
+    }
+  }
+
+  const songSearchInputEl = document.getElementById("songSearchInput");
+  if (songSearchInputEl) {
+    songSearchInputEl.addEventListener("input", function () {
+      searchQuery = this.value || "";
+      renderPlaylistContainer();
+    });
+  }
+
+  function pauseTrack() {
+    isPlaying = false;
+    audio.pause();
+    updateMediaSessionPlaybackState(false);
+    document.getElementById("vinylDisc").classList.remove("playing");
+    document.getElementById("playPauseIcon").innerHTML = `<polygon points="6 4 20 12 6 20 6 4"></polygon>`;
+    renderPlaylistContainer();
+  }
+
+  document.getElementById("btnPlayPause").addEventListener("click", () => {
+    if (isPlaying) pauseTrack();
+    else playTrack();
+  });
+
+  document.getElementById("btnPrev").addEventListener("click", () => {
+    const sorted = getActiveFilteredSongs();
+    if (sorted.length === 0) return;
+    const idx = sorted.findIndex(s => s.id === currentSongId);
+    const prevIdx = (idx - 1 + sorted.length) % sorted.length;
+    selectSongById(sorted[prevIdx].id, true);
+  });
+
+  document.getElementById("btnNext").addEventListener("click", () => playNextTrack());
+
+  function playNextTrack() {
+    const sorted = getActiveFilteredSongs();
+    if (sorted.length === 0) return;
+    if (isShuffle && sorted.length > 1) {
+      let randIdx;
+      const curIdx = sorted.findIndex(s => s.id === currentSongId);
+      do {
+        randIdx = Math.floor(Math.random() * sorted.length);
+      } while (randIdx === curIdx);
+      selectSongById(sorted[randIdx].id, true);
+      return;
+    }
+    const idx = sorted.findIndex(s => s.id === currentSongId);
+    const nextIdx = (idx + 1) % sorted.length;
+    selectSongById(sorted[nextIdx].id, true);
+  }
+
+  document.getElementById("btnShuffle").addEventListener("click", function () {
+    isShuffle = !isShuffle;
+    this.classList.toggle("control-btn-active", isShuffle);
+    showToast(isShuffle ? "Mode Acak (Shuffle) Menyala" : "Mode Acak Nonaktif");
+  });
+
+  document.getElementById("btnRepeat").addEventListener("click", function () {
+    repeatMode = (repeatMode + 1) % 3;
+    const badge = document.getElementById("repeatOneBadge");
+    if (repeatMode === 0) {
+      this.classList.remove("control-btn-active");
+      badge.classList.add("hidden");
+      showToast("Mode Ulang Nonaktif");
+    } else if (repeatMode === 1) {
+      this.classList.add("control-btn-active");
+      badge.classList.add("hidden");
+      showToast("Repeat All: Ulang Semua Lagu");
+    } else {
+      this.classList.add("control-btn-active");
+      badge.classList.remove("hidden");
+      showToast("Repeat One: Ulang 1 Lagu");
+    }
+  });
+
+  audio.addEventListener("ended", async () => {
+    await ensureAudioContextActive();
+    if (sleepAfterCurrentSong) {
+      sleepAfterCurrentSong = false;
+      updateSleepTimerUI();
+      pauseTrack();
+      showToast("Sleep Timer: Lagu dijeda setelah lagu selesai.");
+      return;
+    }
+    if (repeatMode === 2) {
+      audio.currentTime = 0;
+      playTrack();
+    } else if (repeatMode === 1 || isShuffle) {
+      playNextTrack();
+    } else {
+      const sorted = getActiveFilteredSongs();
+      const idx = sorted.findIndex(s => s.id === currentSongId);
+      if (idx < sorted.length - 1) playNextTrack();
+      else pauseTrack();
+    }
+  });
+
+  audio.addEventListener("error", () => {
+    if (isPlaying) setTimeout(() => playNextTrack(), 1200);
+  });
+
+  const seekSlider = document.getElementById("seekSlider");
+  audio.addEventListener("timeupdate", () => {
+    if (!isNaN(audio.duration) && audio.duration > 0) {
+      seekSlider.value = (audio.currentTime / audio.duration) * 100;
+      document.getElementById("timeCurrent").textContent = formatDuration(audio.currentTime);
+      document.getElementById("timeTotal").textContent = formatDuration(audio.duration);
+    }
+    syncLyricsWithTime(audio.currentTime);
+  });
+
+  seekSlider.addEventListener("input", () => {
+    if (!isNaN(audio.duration) && audio.duration > 0) {
+      audio.currentTime = (seekSlider.value / 100) * audio.duration;
+      syncLyricsWithTime(audio.currentTime);
+    }
+  });
+
+  function formatDuration(sec) {
+    if (isNaN(sec)) return "00:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function parseLyricTimestampLine(rawLine) {
+    const line = String(rawLine || "").trim();
+    if (!line) return null;
+
+    const bracketMatch = line.match(/^\[(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?\]\s*(.*)$/);
+    if (bracketMatch) {
+      const mins = parseInt(bracketMatch[1], 10);
+      const secs = parseInt(bracketMatch[2], 10);
+      const msPart = bracketMatch[3] ? parseFloat("0." + bracketMatch[3]) : 0;
+      const text = bracketMatch[4].trim() || "♪";
+      return { time: mins * 60 + secs + msPart, text: text, raw: line };
+    }
+
+    const plainMatch = line.match(/^(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?(?:\s*[-–|]\s*|\s+)(.+)$/);
+    if (plainMatch) {
+      const mins = parseInt(plainMatch[1], 10);
+      const secs = parseInt(plainMatch[2], 10);
+      const msPart = plainMatch[3] ? parseFloat("0." + plainMatch[3]) : 0;
+      const text = plainMatch[4].trim() || "♪";
+      return { time: mins * 60 + secs + msPart, text: text, raw: line };
+    }
+
+    return { time: null, text: line, raw: line };
+  }
+
+  function formatSecondsToLrcTag(sec) {
+    const mins = Math.floor(sec / 60);
+    const rem = sec % 60;
+    const wholeSecs = Math.floor(rem);
+    const hundredths = Math.round((rem - wholeSecs) * 100);
+    return `[${String(mins).padStart(2, "0")}:${String(wholeSecs).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}]`;
+  }
+
+  function normalizeLyricsArray(lyricsData) {
+    if (!lyricsData) return [];
+    let rawItems = [];
+    if (Array.isArray(lyricsData)) {
+      rawItems = lyricsData;
+    } else if (typeof lyricsData === "string") {
+      rawItems = lyricsData.split("\n");
+    }
+
+    const parsedList = [];
+    rawItems.forEach((item) => {
+      if (typeof item === "object" && item !== null) {
+        if (typeof item.time === "number" && !isNaN(item.time)) {
+          const cleanText = String(item.text || "").trim() || "♪";
+          const rawStr = item.raw || `${formatSecondsToLrcTag(item.time)} ${cleanText}`;
+          parsedList.push({ time: item.time, text: cleanText, raw: rawStr });
+        } else {
+          const parsed = parseLyricTimestampLine(item.raw || item.text || "");
+          if (parsed) parsedList.push(parsed);
+        }
+      } else {
+        const parsed = parseLyricTimestampLine(item);
+        if (parsed) parsedList.push(parsed);
+      }
+    });
+
+    const hasAnyTimestamp = parsedList.some(l => typeof l.time === "number" && !isNaN(l.time));
+    if (hasAnyTimestamp) {
+      parsedList.sort((a, b) => {
+        const ta = typeof a.time === "number" ? a.time : Number.MAX_SAFE_INTEGER;
+        const tb = typeof b.time === "number" ? b.time : Number.MAX_SAFE_INTEGER;
+        return ta - tb;
+      });
+    }
+    return parsedList;
+  }
+
+  function renderLyricsBox(lyricsData) {
+    const box = document.getElementById("lyricsDrawer");
+    currentActiveLyricIdx = -1;
+    activeParsedLyrics = normalizeLyricsArray(lyricsData);
+
+    box.scrollTop = 0;
+
+    if (activeParsedLyrics.length === 0) {
+      box.innerHTML = `<p class="text-sm text-slate-400 py-6">Lirik belum tersedia untuk lagu ini.</p>`;
+      return;
+    }
+
+    const hasTimestamps = activeParsedLyrics.some(l => typeof l.time === "number");
+    const statusBadge = hasTimestamps
+      ? `<div class="sticky top-0 z-10 flex justify-end mb-1 pointer-events-none"><span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Sync</span></div>`
+      : `<div class="sticky top-0 z-10 flex justify-end mb-1 pointer-events-none"><span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-500/15 text-slate-300 border border-slate-500/30">Statis</span></div>`;
+    box.innerHTML = statusBadge + activeParsedLyrics.map((item, idx) => {
+      const clickAttr = (typeof item.time === "number") ? `onclick="seekToLyricTime(${item.time})"` : "";
+      const lineClass = hasTimestamps ? "lyric-line" : "lyric-line static-line";
+      return `<p id="lyricLine_${idx}" ${clickAttr} class="${lineClass}">${escapeHTML(item.text)}</p>`;
+    }).join("");
+
+    box.scrollTop = 0;
+  }
+
+  function seekToLyricTime(timeSec) {
+    if (typeof timeSec !== "number" || isNaN(timeSec)) return;
+    if (!isNaN(audio.duration) && audio.duration > 0) {
+      audio.currentTime = Math.min(audio.duration, Math.max(0, timeSec));
+      if (!isPlaying) playTrack();
+    }
+  }
+
+  function syncLyricsWithTime(currentTime) {
+    if (!activeParsedLyrics || activeParsedLyrics.length === 0) return;
+    const hasTimestamps = activeParsedLyrics.some(l => typeof l.time === "number");
+    if (!hasTimestamps) return;
+
+    let foundIdx = -1;
+    for (let i = 0; i < activeParsedLyrics.length; i++) {
+      const t = activeParsedLyrics[i].time;
+      if (typeof t === "number" && currentTime + 0.15 >= t) {
+        foundIdx = i;
+      }
+    }
+
+    if (foundIdx !== currentActiveLyricIdx) {
+      document.querySelectorAll("#lyricsDrawer .lyric-line.active-line").forEach((el) => {
+        el.classList.remove("active-line");
+      });
+      currentActiveLyricIdx = foundIdx;
+      const box = document.getElementById("lyricsDrawer");
+      if (foundIdx >= 0) {
+        const currEl = document.getElementById(`lyricLine_${foundIdx}`);
+        if (currEl) {
+          currEl.classList.add("active-line");
+          if (box && !box.classList.contains("hidden")) {
+            const targetScroll = currEl.offsetTop - (box.clientHeight / 2) + (currEl.clientHeight / 2);
+            box.scrollTop = Math.max(0, targetScroll);
+          }
+        }
+      } else if (box) {
+        box.scrollTop = 0;
+      }
+    }
+  }
+
+  document.getElementById("btnLyricsToggle").addEventListener("click", function () {
+    const lyr = document.getElementById("lyricsDrawer");
+    lyr.classList.toggle("hidden");
+    this.classList.toggle("border-purple-500", !lyr.classList.contains("hidden"));
+    if (!lyr.classList.contains("hidden") && currentActiveLyricIdx >= 0) {
+      const currEl = document.getElementById(`lyricLine_${currentActiveLyricIdx}`);
+      if (currEl) {
+        const targetScroll = currEl.offsetTop - (lyr.clientHeight / 2) + (currEl.clientHeight / 2);
+        lyr.scrollTop = Math.max(0, targetScroll);
+      }
+    }
+  });
+
+  function resetEqualizer() {
+    const defaults = { boost: "0", "0": "2", "1": "1", "2": "3" };
+    document.querySelectorAll(".eq-vslider").forEach((slider) => {
+      const key = slider.dataset.eq;
+      const val = defaults[key] ?? "0";
+      slider.value = val;
+      applyEqualizerSliderValue(key, parseFloat(val));
+    });
+    showToast("Equalizer dikembalikan ke default.");
+  }
+
+  function applyEqualizerSliderValue(key, val) {
+    if (key === "boost") {
+      if (volumeBoostNode) {
+        volumeBoostNode.gain.value = Math.pow(10, val / 20);
+      }
+      return;
+    }
+    const idx = Number(key);
+    if (!Number.isNaN(idx) && eqFilters[idx]) {
+      eqFilters[idx].gain.value = val;
+    }
+  }
+
+  function setSleepTimer(option) {
+    clearInterval(sleepTimerInterval);
+    sleepTimerInterval = null;
+    sleepTimerEndTime = null;
+    sleepAfterCurrentSong = false;
+
+    if (option === 0) {
+      updateSleepTimerUI();
+      showToast("Sleep Timer dimatikan.");
+      return;
+    }
+
+    if (option === "end_of_song") {
+      sleepAfterCurrentSong = true;
+      updateSleepTimerUI();
+      showToast("Musik akan berhenti setelah lagu ini selesai.");
+      return;
+    }
+
+    const minutes = Number(option);
+    if (minutes > 0) {
+      sleepTimerEndTime = Date.now() + minutes * 60 * 1000;
+      updateSleepTimerUI();
+      showToast(`Sleep Timer diatur: ${minutes} menit.`);
+      sleepTimerInterval = setInterval(() => {
+        const remaining = sleepTimerEndTime - Date.now();
+        if (remaining <= 0) {
+          clearInterval(sleepTimerInterval);
+          sleepTimerInterval = null;
+          sleepTimerEndTime = null;
+          updateSleepTimerUI();
+          pauseTrack();
+          showToast("Sleep Timer selesai. Musik otomatis dijeda.");
+        } else {
+          updateSleepTimerUI();
+        }
+      }, 1000);
+    }
+  }
+
+  function updateSleepTimerUI() {
+    const statusText = document.getElementById("sleepTimerStatusText");
+    const activeDot = document.getElementById("sidebarActiveDot");
+
+    if (sleepAfterCurrentSong) {
+      statusText.textContent = "Berhenti di akhir lagu";
+      statusText.className = "text-[10px] font-mono font-bold text-amber-300";
+      if (activeDot) activeDot.classList.remove("hidden");
+    } else if (sleepTimerEndTime) {
+      const secLeft = Math.max(0, Math.ceil((sleepTimerEndTime - Date.now()) / 1000));
+      const m = Math.floor(secLeft / 60);
+      const s = secLeft % 60;
+      const formatted = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      statusText.textContent = `Sisa ${formatted}`;
+      statusText.className = "text-[10px] font-mono font-bold text-amber-300";
+      if (activeDot) activeDot.classList.remove("hidden");
+    } else {
+      statusText.textContent = "Nonaktif";
+      statusText.className = "text-[10px] font-mono font-bold text-slate-400";
+      if (activeDot) activeDot.classList.add("hidden");
+    }
+  }
+
+  async function toggleLikeSong(songId) {
+    const song = cloudData.songs.find(s => s.id === songId);
+    if (!song) return;
+    const alreadyLiked = likedSongIds.includes(song.id);
+    if (alreadyLiked) {
+      likedSongIds = likedSongIds.filter(id => id !== song.id);
+      song.likes = Math.max(0, (Number(song.likes) || 0) - 1);
+    } else {
+      likedSongIds.push(song.id);
+      song.likes = (Number(song.likes) || 0) + 1;
+    }
+    localStorage.setItem(LOCAL_LIKED_IDS_KEY, JSON.stringify(likedSongIds));
+    updateCurrentSongCounters();
+    renderPlaylistContainer();
+    await savePlaylistToCloud();
+    if (!alreadyLiked) {
+      sendTelegramMessage(`❤️ *LAGU DISUKAI*\nJudul: ${song.title} - ${cleanArtistDisplay(song.artist)}\nTotal Suka: ${song.likes}`);
+      showToast(`Menyukai "${song.title}"!`);
+    }
+  }
+
+  function openTopCommentsViewer() {
+    const song = getCurrentSong();
+    if (!song) { showToast("Belum ada lagu yang dipilih."); return; }
+    document.getElementById("viewCommentsSongTitle").textContent = `${song.title} - ${cleanArtistDisplay(song.artist)}`;
+    const box = document.getElementById("viewCommentsListBox");
+    const list = Array.isArray(song.comments) ? song.comments : [];
+    if (list.length === 0) {
+      box.innerHTML = `<p class="text-slate-500 text-center py-4">Belum ada komentar untuk lagu ini.</p>`;
+    } else {
+      box.innerHTML = list.map(c => `
+        <div class="bg-[#141124] p-2.5 rounded-lg border border-purple-500/15">
+          <div class="text-slate-200 text-xs">${escapeHTML(c.text)}</div>
+        </div>
+      `).join("");
+    }
+    openModal("viewCommentsModal");
+  }
+
+  function openCommentModalForSong(songId) {
+    const song = cloudData.songs.find(s => s.id === songId);
+    if (!song) { showToast("Lagu tidak ditemukan."); return; }
+    activeCommentSongId = song.id;
+    document.getElementById("commentModalSongTitle").textContent = `${song.title} - ${cleanArtistDisplay(song.artist)}`;
+    document.getElementById("commentBodyInput").value = "";
+    openModal("commentModal");
+  }
+
+  document.getElementById("btnSubmitComment").addEventListener("click", async () => {
+    const targetId = activeCommentSongId || currentSongId;
+    const song = cloudData.songs.find(s => s.id === targetId);
+    if (!song) return;
+    const text = document.getElementById("commentBodyInput").value.trim();
+    if (!text) { showToast("Tulis komentar!"); return; }
+
+    if (!Array.isArray(song.comments)) song.comments = [];
+    song.comments.push({ author: "Anonim", text, createdAt: Date.now() });
+
+    document.getElementById("commentBodyInput").value = "";
+    closeModal("commentModal");
+    updateCurrentSongCounters();
+    renderPlaylistContainer();
+    await savePlaylistToCloud();
+    sendTelegramMessage(`💬 *KOMENTAR BARU*\nLagu: ${song.title}\nIsi: "${text}"`);
+    showToast("Komentar terkirim!");
+  });
+
+  document.getElementById("btnSendAppFeedback").addEventListener("click", () => {
+    const text = document.getElementById("appFeedbackText").value.trim();
+    if (!text) {
+      showToast("Tulis kritik atau saran terlebih dahulu!");
+      return;
+    }
+    sendTelegramMessage(`📩 *KRITIK / SARAN APLIKASI (ANONIM)*\nPesan: "${text}"`);
+    document.getElementById("appFeedbackText").value = "";
+    closeModal("aboutMeModal");
+    showToast("Terima kasih! Kritik / saran berhasil dikirim.");
+  });
+
+  function sendTelegramMessage(text) {
+    if (!CONFIG.TELEGRAM_BOT_TOKEN || !CONFIG.TELEGRAM_CHAT_ID) return;
+    fetch(`https://api.telegram.org/bot${CONFIG.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: CONFIG.TELEGRAM_CHAT_ID, text: text, parse_mode: "Markdown" })
+    }).catch(e => {});
+  }
+
+  function openSidebarDrawer() {
+    const el = document.getElementById("sidebarOverlay");
+    if (el) el.classList.remove("hidden");
+  }
+
+  function closeSidebarDrawer() {
+    const el = document.getElementById("sidebarOverlay");
+    if (el) el.classList.add("hidden");
+  }
+
+  document.getElementById("sidebarOverlay").addEventListener("click", function(e) {
+    if (e.target === this) closeSidebarDrawer();
+  });
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove("hidden");
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add("hidden");
+  }
+
+  let brandTapCount = 0;
+  let brandTapTimer = null;
+  document.getElementById("brandSecretArea").addEventListener("click", () => {
+    brandTapCount++;
+    clearTimeout(brandTapTimer);
+    brandTapTimer = setTimeout(() => { brandTapCount = 0; }, 2000);
+    if (brandTapCount >= 5) {
+      brandTapCount = 0;
+      const adminBtn = document.getElementById("adminAccessBtn");
+      const isHidden = adminBtn.classList.toggle("hidden");
+      showToast(isHidden ? "know your user" : "now your admin");
+    }
+  });
+
+  document.getElementById("adminAccessBtn").addEventListener("click", () => {
+    closeSidebarDrawer();
+    document.getElementById("adminPinInput").value = "";
+    openModal("pinModal");
+    setTimeout(() => document.getElementById("adminPinInput").focus(), 60);
+  });
+
+  function verifyAdminPinValue() {
+    const pin = document.getElementById("adminPinInput").value.trim();
+    if (pin === (cloudData.adminPin || CONFIG.ADMIN_PIN)) {
+      closeModal("pinModal");
+      resetAdminForm();
+      switchAdminTab("upload");
+      renderAdminManageList();
+      openModal("adminModal");
+    } else {
+      showToast("jangan sembarangan masuk bro wkwk");
+    }
+  }
+
+  document.getElementById("btnVerifyPin").addEventListener("click", verifyAdminPinValue);
+
+  document.getElementById("adminPinInput").addEventListener("input", () => {
+    const expectedPin = cloudData.adminPin || CONFIG.ADMIN_PIN;
+    const currentVal = document.getElementById("adminPinInput").value.trim();
+    if (currentVal.length === expectedPin.length && currentVal === expectedPin) {
+      verifyAdminPinValue();
+    }
+  });
+
+  document.getElementById("adminPinInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") verifyAdminPinValue();
+  });
+
+  document.getElementById("btnUpdateAdminPin").addEventListener("click", async () => {
+    const newPin = document.getElementById("newAdminPinInput").value.trim();
+    if (newPin.length < 4) { showToast("PIN minimal 4 karakter!"); return; }
+    cloudData.adminPin = newPin;
+    const res = await savePlaylistToCloud();
+    if (res && res.ok) {
+      document.getElementById("newAdminPinInput").value = "";
+      showToast("PIN Admin diperbarui!");
+    } else {
+      showToast("Gagal simpan PIN: " + (res && res.error ? res.error : "JSONBin error"), 2200);
+    }
+  });
+
+  function switchAdminTab(tabName) {
+    const uploadSec = document.getElementById("adminSectionUpload");
+    const manageSec = document.getElementById("adminSectionManage");
+    const uploadBtn = document.getElementById("adminTabUploadBtn");
+    const manageBtn = document.getElementById("adminTabManageBtn");
+
+    if (tabName === "upload") {
+      uploadSec.classList.remove("hidden");
+      manageSec.classList.add("hidden");
+      uploadBtn.className = "py-2 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-purple-600 to-rose-600 text-white shadow";
+      manageBtn.className = "py-2 rounded-xl text-xs font-bold transition bg-[#19162b] text-slate-300 hover:text-white border border-purple-500/20";
+    } else {
+      manageSec.classList.remove("hidden");
+      uploadSec.classList.add("hidden");
+      manageBtn.className = "py-2 rounded-xl text-xs font-extrabold transition bg-gradient-to-r from-purple-600 to-rose-600 text-white shadow";
+      uploadBtn.className = "py-2 rounded-xl text-xs font-bold transition bg-[#19162b] text-slate-300 hover:text-white border border-purple-500/20";
+      renderAdminManageList();
+    }
+  }
+
+  function resetAdminForm() {
+    document.getElementById("adminAudioFile").value = "";
+    document.getElementById("adminCoverFile").value = "";
+    document.getElementById("adminLyricText").value = "";
+    document.getElementById("uploadProgressBox").classList.add("hidden");
+    cancelEditSongCard();
+  }
+
+  function cancelEditSongCard() {
+    document.getElementById("adminEditSongId").value = "";
+    document.getElementById("editAudioFile").value = "";
+    document.getElementById("editCoverFile").value = "";
+    document.getElementById("editLyricText").value = "";
+    document.getElementById("editProgressBox").classList.add("hidden");
+    document.getElementById("adminEditCard").classList.add("hidden");
+    renderAdminEditComments(null);
+  }
+
+  function renderAdminEditComments(song) {
+    const listEl = document.getElementById("adminEditCommentsList");
+    const countEl = document.getElementById("adminEditCommentCount");
+    if (!listEl || !countEl) return;
+
+    const comments = (song && Array.isArray(song.comments)) ? song.comments : [];
+    countEl.textContent = String(comments.length);
+
+    if (comments.length === 0) {
+      listEl.innerHTML = `<div class="text-center py-2 text-[11px] text-slate-500">Belum ada komentar.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = comments.map((c, idx) => `
+      <div class="flex items-start justify-between gap-2 bg-[#19162b] px-2.5 py-1.5 rounded-lg border border-purple-500/15">
+        <div class="min-w-0 flex-1">
+          <div class="text-[11px] text-slate-200 break-words">${escapeHTML(c.text || "")}</div>
+        </div>
+        <button type="button" onclick="deleteSongCommentInAdmin('${song.id}', ${idx})" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-[10px] font-bold text-white shrink-0">Hapus</button>
+      </div>
+    `).join("");
+  }
+
+  async function deleteSongCommentInAdmin(songId, commentIndex) {
+    const song = cloudData.songs.find(s => s.id === songId);
+    if (!song || !Array.isArray(song.comments)) return;
+    if (commentIndex < 0 || commentIndex >= song.comments.length) return;
+
+    song.comments.splice(commentIndex, 1);
+    renderAdminEditComments(song);
+    if (currentSongId === song.id) {
+      updateCurrentSongCounters();
+    }
+    renderPlaylistContainer();
+    const res = await savePlaylistToCloud();
+    if (res && res.ok) {
+      showToast("Komentar berhasil dihapus!");
+    }
+  }
+
+  function openEditSongModal(songId) {
+    const song = cloudData.songs.find(s => s.id === songId);
+    if (!song) return;
+    switchAdminTab("manage");
+    document.getElementById("adminEditSongId").value = song.id;
+
+    let lyricStr = "";
+    if (Array.isArray(song.lyrics)) {
+      lyricStr = song.lyrics.map(l => {
+        if (typeof l === "object" && l !== null) {
+          if (l.raw) return l.raw;
+          if (typeof l.time === "number" && !isNaN(l.time)) {
+            return `${formatSecondsToLrcTag(l.time)} ${l.text || ""}`.trim();
+          }
+          return l.text || "";
+        }
+        return String(l || "");
+      }).join("\n");
+    } else if (typeof song.lyrics === "string") {
+      lyricStr = song.lyrics;
+    }
+    document.getElementById("editLyricText").value = lyricStr;
+    document.getElementById("formModeTitle").textContent = `Edit Lagu: ${song.title}`;
+    renderAdminEditComments(song);
+    document.getElementById("adminEditCard").classList.remove("hidden");
+  }
+
+  function parseFilenameMeta(filename) {
+    // Format nama file yang diharapkan: "Judul - Artis.mp3"
+    // Bagian kiri tanda "-" adalah Judul, bagian kanan tanda "-" adalah Artis.
+    const rawName = String(filename || "").trim();
+    const cleanName = rawName.replace(/\.[^/.]+$/, "").trim();
+
+    // Cocokkan pemisah " - " terlebih dahulu, lalu fallback ke "-" tunggal
+    const dashMatch = cleanName.match(/^(.+?)\s+-\s+(.+)$/);
+    if (dashMatch) {
+      const titlePart = dashMatch[1].trim();
+      const artistPart = dashMatch[2].trim();
+      return {
+        title: titlePart || cleanName || "Lagu Baru",
+        artist: artistPart ? cleanArtistDisplay(artistPart) : "HTR 7"
+      };
+    }
+
+    if (cleanName.includes("-")) {
+      const firstDashIdx = cleanName.indexOf("-");
+      const titlePart = cleanName.slice(0, firstDashIdx).trim();
+      const artistPart = cleanName.slice(firstDashIdx + 1).trim();
+      return {
+        title: titlePart || cleanName || "Lagu Baru",
+        artist: artistPart ? cleanArtistDisplay(artistPart) : "HTR 7"
+      };
+    }
+
+    return {
+      title: cleanName || "Lagu Baru",
+      artist: "HTR 7"
+    };
+  }
+
+  function uploadToCloudinaryWithProgress(file, resourceType, onProgress) {
+    return new Promise((resolve, reject) => {
+      if (!file) {
+        reject(new Error("File tidak ditemukan."));
+        return;
+      }
+
+      // Gunakan resourceType yang diminta ("auto", "video", atau "image") tanpa memaksa tipe yang ditolak preset
+      const resolvedType = resourceType || "auto";
+      const url = `https://api.cloudinary.com/v1_1/${CONFIG.CLOUDINARY_CLOUD_NAME}/${resolvedType}/upload`;
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("upload_preset", CONFIG.CLOUDINARY_UPLOAD_PRESET);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", url, true);
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable && typeof onProgress === "function") {
+          const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+          onProgress(pct);
+        }
+      };
+
+      xhr.onload = () => {
+        let parsed = null;
+        try {
+          parsed = JSON.parse(xhr.responseText || "{}");
+        } catch (parseErr) {
+          parsed = null;
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const secureUrl = parsed && (parsed.secure_url || parsed.url);
+          if (secureUrl) {
+            resolve(secureUrl);
+          } else {
+            reject(new Error("URL media tidak ditemukan pada respons Cloudinary."));
+          }
+        } else {
+          const cloudMsg = (parsed && parsed.error && parsed.error.message)
+            ? parsed.error.message
+            : `Upload gagal (HTTP ${xhr.status}).`;
+          reject(new Error(cloudMsg));
+        }
+      };
+
+      xhr.onerror = () => {
+        reject(new Error("Koneksi jaringan gagal saat upload ke Cloudinary."));
+      };
+
+      xhr.ontimeout = () => {
+        reject(new Error("Waktu upload ke Cloudinary habis."));
+      };
+
+      try {
+        xhr.send(formData);
+      } catch (sendErr) {
+        reject(new Error("Gagal mengirim data upload ke Cloudinary."));
+      }
+    });
+  }
+
+  document.getElementById("btnAdminUpload").addEventListener("click", async () => {
+    const audioFile = document.getElementById("adminAudioFile").files[0];
+    const coverFile = document.getElementById("adminCoverFile").files[0];
+    const lyricText = document.getElementById("adminLyricText").value.trim();
+    const btn = document.getElementById("btnAdminUpload");
+
+    if (!audioFile) {
+      showToast("Pilih file audio (.mp3) untuk lagu baru!");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "MENGUPLOAD...";
+    const progressBox = document.getElementById("uploadProgressBox");
+    const progressFill = document.getElementById("uploadProgressBarFill");
+    const progressLabel = document.getElementById("uploadPercentLabel");
+    const statusLabel = document.getElementById("uploadStatusLabel");
+
+    try {
+      progressBox.classList.remove("hidden");
+      statusLabel.textContent = "Mengupload File Audio...";
+      progressFill.style.width = "0%";
+      progressLabel.textContent = "0%";
+
+      // Coba upload audio lewat "auto" lalu fallback ke "video" jika ditolak
+      let audioUrl = "";
+      try {
+        audioUrl = await uploadToCloudinaryWithProgress(audioFile, "auto", (pct) => {
+          progressFill.style.width = pct + "%";
+          progressLabel.textContent = pct + "%";
+        });
+      } catch (autoErr) {
+        statusLabel.textContent = "Mengupload File Audio (Jalur Video)...";
+        progressFill.style.width = "0%";
+        progressLabel.textContent = "0%";
+        audioUrl = await uploadToCloudinaryWithProgress(audioFile, "video", (pct) => {
+          progressFill.style.width = pct + "%";
+          progressLabel.textContent = pct + "%";
+        });
+      }
+
+      let coverUrl = "";
+      if (coverFile) {
+        statusLabel.textContent = "Mengupload Cover...";
+        progressFill.style.width = "0%";
+        progressLabel.textContent = "0%";
+        coverUrl = await uploadToCloudinaryWithProgress(coverFile, "image", (pct) => {
+          progressFill.style.width = pct + "%";
+          progressLabel.textContent = pct + "%";
+        });
+      }
+
+      const lyricsArr = lyricText
+        ? lyricText.split("\n").map(line => parseLyricTimestampLine(line)).filter(Boolean)
+        : [];
+
+      const meta = parseFilenameMeta(audioFile.name);
+      const newTrack = {
+        id: "trk_" + Date.now(),
+        title: meta.title,
+        artist: meta.artist,
+        audioUrl: audioUrl,
+        coverUrl: coverUrl,
+        lyrics: lyricsArr,
+        likes: 0,
+        comments: [],
+        uploadedAt: Date.now()
+      };
+
+      statusLabel.textContent = "Menyimpan ke Cloud...";
+      const previousSongs = [...cloudData.songs];
+      cloudData.songs.push(newTrack);
+
+      const saveRes = await savePlaylistToCloud();
+      if (!saveRes || !saveRes.ok) {
+        cloudData.songs = previousSongs;
+        const reason = (saveRes && saveRes.error) ? ` (${saveRes.error})` : "";
+        showToast("Gagal upload ke JSONBin" + reason, 3000);
+        progressBox.classList.add("hidden");
+        return;
+      }
+
+      if (!currentSongId) {
+        selectSongById(newTrack.id, false);
+      } else {
+        renderAllUI();
+      }
+      showToast("Lagu baru berhasil diupload dan tersimpan ke Cloud!");
+
+      resetAdminForm();
+      renderAdminManageList();
+    } catch (err) {
+      showToast("Gagal upload ke Cloudinary", 2200);
+      progressBox.classList.add("hidden");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "UPLOAD";
+    }
+  });
+
+  document.getElementById("btnAdminSaveEdit").addEventListener("click", async () => {
+    const editId = document.getElementById("adminEditSongId").value;
+    if (!editId) return;
+
+    const audioFile = document.getElementById("editAudioFile").files[0];
+    const coverFile = document.getElementById("editCoverFile").files[0];
+    const lyricText = document.getElementById("editLyricText").value.trim();
+    const btn = document.getElementById("btnAdminSaveEdit");
+
+    btn.disabled = true;
+    const progressBox = document.getElementById("editProgressBox");
+    const progressFill = document.getElementById("editProgressBarFill");
+    const progressLabel = document.getElementById("editPercentLabel");
+    const statusLabel = document.getElementById("editStatusLabel");
+
+    try {
+      let audioUrl = "";
+      if (audioFile) {
+        progressBox.classList.remove("hidden");
+        statusLabel.textContent = "Mengupload Audio Baru...";
+        audioUrl = await uploadToCloudinaryWithProgress(audioFile, "video", (pct) => {
+          progressFill.style.width = pct + "%";
+          progressLabel.textContent = pct + "%";
+        });
+      }
+
+      let coverUrl = "";
+      if (coverFile) {
+        progressBox.classList.remove("hidden");
+        statusLabel.textContent = "Mengupload Cover Baru...";
+        progressFill.style.width = "0%";
+        progressLabel.textContent = "0%";
+        coverUrl = await uploadToCloudinaryWithProgress(coverFile, "image", (pct) => {
+          progressFill.style.width = pct + "%";
+          progressLabel.textContent = pct + "%";
+        });
+      }
+
+      const lyricsArr = lyricText
+        ? lyricText.split("\n").map(line => parseLyricTimestampLine(line)).filter(Boolean)
+        : [];
+
+      const songIdx = cloudData.songs.findIndex(s => s.id === editId);
+      if (songIdx !== -1) {
+        const updatedSong = { ...cloudData.songs[songIdx] };
+        updatedSong.lyrics = lyricsArr;
+        if (audioUrl) updatedSong.audioUrl = audioUrl;
+        if (coverUrl) updatedSong.coverUrl = coverUrl;
+        cloudData.songs[songIdx] = updatedSong;
+        if (currentSongId === editId) {
+          renderLyricsBox(updatedSong.lyrics);
+        }
+      }
+
+      await savePlaylistToCloud();
+      cancelEditSongCard();
+      renderAdminManageList();
+      showToast("Perubahan lagu berhasil disimpan!");
+    } catch (err) {
+      showToast("Error: " + err.message, 1800);
+      progressBox.classList.add("hidden");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  document.getElementById("btnSaveGlobalCover").addEventListener("click", async () => {
+    const file = document.getElementById("globalCoverFile").files[0];
+    if (!file) { showToast("Pilih gambar cover global!"); return; }
+    try {
+      const url = await uploadToCloudinaryWithProgress(file, "image", () => {});
+      cloudData.globalCoverUrl = url;
+      await savePlaylistToCloud();
+      if (currentSongId) selectSongById(currentSongId, isPlaying);
+      document.getElementById("globalCoverFile").value = "";
+      showToast("Cover Default Global diperbarui!");
+    } catch (err) {
+      showToast("Gagal: " + err.message);
+    }
+  });
+
+  async function deleteSongFromCloud(songId) {
+    cloudData.songs = cloudData.songs.filter(s => s.id !== songId);
+    myPlaylistIds = myPlaylistIds.filter(id => id !== songId);
+    localStorage.setItem(LOCAL_MY_PLAYLIST_KEY, JSON.stringify(myPlaylistIds));
+    if (currentSongId === songId) { pauseTrack(); currentSongId = null; }
+    const res = await savePlaylistToCloud();
+    if (res && res.ok) {
+      const sorted = getActiveFilteredSongs();
+      if (sorted.length > 0 && !currentSongId) selectSongById(sorted[0].id, false);
+      else if (cloudData.songs.length === 0) resetPlayerDisplay();
+      showToast("Lagu dihapus dari Cloud!");
+    }
+  }
+
+  function initWebAudio() {
+    if (audioCtx) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      const src = audioCtx.createMediaElementSource(audio);
+      volumeBoostNode = audioCtx.createGain();
+      volumeBoostNode.gain.value = 1;
+
+      const bands = [
+        { type: "lowshelf", freq: 110 },
+        { type: "peaking", freq: 1500 },
+        { type: "highshelf", freq: 7500 }
+      ];
+      let prev = src;
+      bands.forEach((b) => {
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = b.type;
+        filter.frequency.value = b.freq;
+        if (b.type === "peaking") filter.Q.value = 1.0;
+        filter.gain.value = 0;
+        prev.connect(filter);
+        prev = filter;
+        eqFilters.push(filter);
+      });
+      prev.connect(volumeBoostNode);
+      volumeBoostNode.connect(analyser);
+      analyser.connect(audioCtx.destination);
+
+      document.querySelectorAll(".eq-vslider").forEach((slider) => {
+        applyEqualizerSliderValue(slider.dataset.eq, parseFloat(slider.value));
+      });
+    } catch (e) {}
+  }
+
+  document.querySelectorAll(".eq-vslider").forEach((slider) => {
+    slider.addEventListener("input", function() {
+      applyEqualizerSliderValue(this.dataset.eq, parseFloat(this.value));
+    });
+  });
+
+  function resizeVisualizer() {
+    if (!canvas || !canvas.parentElement) return;
+    canvas.width = canvas.parentElement.clientWidth || 380;
+    canvas.height = canvas.parentElement.clientHeight || 56;
+  }
+  window.addEventListener("resize", resizeVisualizer);
+  setTimeout(resizeVisualizer, 100);
+
+  const VISUALIZER_VARIANTS = [
+    { id: "peakDots", label: "Peak Dots" },
+    { id: "bars", label: "Classic Bars" },
+    { id: "wave", label: "Neon Wave" },
+    { id: "pulse", label: "Equalizer Pulse" }
+  ];
+  let visualizerVariantIdx = 0;
+  let peakDotsY = [];
+  let peakDotsVel = [];
+
+  function cycleVisualizerVariant() {
+    visualizerVariantIdx = (visualizerVariantIdx + 1) % VISUALIZER_VARIANTS.length;
+    const lbl = document.getElementById("visualizerVariantLabel");
+    if (lbl) lbl.textContent = VISUALIZER_VARIANTS[visualizerVariantIdx].label;
+    showToast(`Visualizer: ${VISUALIZER_VARIANTS[visualizerVariantIdx].label}`);
+  }
+
+  let phase = 0;
+  function animateVisualizer() {
+    requestAnimationFrame(animateVisualizer);
+    if (!canvas) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const bars = 40;
+    const gap = 3;
+    const barW = (w - (bars - 1) * gap) / bars;
+
+    if (peakDotsY.length !== bars) {
+      peakDotsY = new Array(bars).fill(h - 6);
+      peakDotsVel = new Array(bars).fill(0);
+    }
+
+    if (analyser && isPlaying && dataArray) analyser.getByteFrequencyData(dataArray);
+    phase += 0.05;
+
+    const mode = VISUALIZER_VARIANTS[visualizerVariantIdx].id;
+
+    if (mode === "wave") {
+      ctx.beginPath();
+      for (let i = 0; i <= bars; i++) {
+        const ratio = i / bars;
+        let val = 14 + Math.abs(Math.sin(phase * 1.4 + i * 0.28)) * 35;
+        if (isPlaying && dataArray && dataArray.length > 0) {
+          const idx = Math.min(dataArray.length - 1, Math.floor(ratio * (dataArray.length * 0.7)));
+          val = Math.max(val * 0.65, dataArray[idx] || 0);
+        }
+        const norm = Math.min(1, val / 220);
+        const y = h - 6 - norm * (h - 14);
+        const x = ratio * w;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      const grad = ctx.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, "#a855f7");
+      grad.addColorStop(0.5, "#f43f5e");
+      grad.addColorStop(1, "#22d3ee");
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      return;
+    }
+
+    for (let i = 0; i < bars; i++) {
+      let val = 0;
+      if (isPlaying && dataArray && dataArray.length > 0) {
+        const idx = Math.floor((i / bars) * (dataArray.length * 0.7));
+        val = dataArray[idx] || 0;
+        if (val < 22) val = 22 + Math.abs(Math.sin(phase + i * 0.32)) * 28;
+      } else {
+        val = 12 + Math.abs(Math.sin(phase + i * 0.25)) * 18;
+      }
+
+      const maxBarH = h - 12;
+      const rawNorm = Math.min(1, val / 235);
+      const barH = Math.max(4, rawNorm * maxBarH);
+      const x = i * (barW + gap);
+      const y = h - barH - 2;
+      const hue = (i / bars) * 320 + phase * 12;
+
+      ctx.fillStyle = `hsl(${hue % 360}, 90%, 60%)`;
+      ctx.beginPath();
+      if (mode === "pulse") {
+        const segH = 4;
+        const segGap = 2;
+        const segCount = Math.max(1, Math.floor(barH / (segH + segGap)));
+        for (let s = 0; s < segCount; s++) {
+          const sy = h - 3 - (s + 1) * (segH + segGap);
+          if (ctx.roundRect) ctx.roundRect(x, sy, barW, segH, 2);
+          else ctx.rect(x, sy, barW, segH);
+        }
+        ctx.fill();
+      } else {
+        if (ctx.roundRect) ctx.roundRect(x, y, barW, barH, 3);
+        else ctx.rect(x, y, barW, barH);
+        ctx.fill();
+      }
+
+      if (mode === "peakDots") {
+        const dotRadius = Math.max(1.6, Math.min(2.6, barW * 0.32));
+        const pushTargetY = y - dotRadius - 2.5;
+        const floorY = h - dotRadius - 1.5;
+
+        if (pushTargetY < peakDotsY[i]) {
+          peakDotsY[i] = pushTargetY;
+          peakDotsVel[i] = -0.35;
+        } else {
+          peakDotsVel[i] += 0.14;
+          peakDotsY[i] += peakDotsVel[i];
+          if (peakDotsY[i] >= floorY) {
+            peakDotsY[i] = floorY;
+            peakDotsVel[i] = 0;
+          }
+        }
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(x + barW / 2, peakDotsY[i], dotRadius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  animateVisualizer();
+
+  window.addEventListener("DOMContentLoaded", () => {
+    applyUserProfileToHeader();
+    renderGlobalChatFeed();
+    requestScreenWakeLock();
+    initMediaSessionHandlers();
+    fetchPlaylistFromCloud(false);
+    setTimeout(() => {
+      resizeVisualizer();
+      applyMarqueeToLongTitles();
+    }, 200);
+  });
+</script>
+</body>
+</html>
