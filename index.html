@@ -1869,9 +1869,10 @@
       const list = Array.isArray(track.lyrics) && track.lyrics.length > 0
         ? track.lyrics
         : [
-          { time: 0, text: `♪ [${track.title}] ♪` }
-          { time: 1, text: 'Lirik belum tersedia' }
+            { time: 0, text: track.title },
+            { time: 1, text: 'Lirik belum tersedia' }
           ];
+
 
       list.forEach((line, idx) => {
         const p = document.createElement('p');
