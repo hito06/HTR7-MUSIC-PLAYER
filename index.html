@@ -5881,20 +5881,30 @@
           comments: []
         };
 
-        const currentlyPlayingTrack = TRACKS[state.currentIndex];
-        TRACKS.push(newTrack);
-        lastCloudTracksFingerprint = '';
-        applyCurrentTrackSort();
-        writeCachedTracks(TRACKS);
+        
+const currentlyPlayingTrack = TRACKS[state.currentIndex];
 
-        if (TRACKS.length === 1 || !state.isPlaying) {
-          const newTrackIdx = TRACKS.indexOf(newTrack);
-          loadTrack(newTrackIdx !== -1 ? newTrackIdx : 0, true);
-        } else if (currentlyPlayingTrack) {
-          const activeIdx = TRACKS.indexOf(currentlyPlayingTrack);
-          if (activeIdx !== -1) state.currentIndex = activeIdx;
-          renderPlaylistItems(true);
-        }
+TRACKS.push(newTrack);
+lastCloudTracksFingerprint = '';
+
+applyCurrentTrackSort();
+writeCachedTracks(TRACKS);
+
+// Pertahankan lagu yang sedang dipilih sebelumnya.
+// Jangan otomatis memutar lagu yang baru di-upload.
+if (currentlyPlayingTrack) {
+  const activeIdx = TRACKS.indexOf(currentlyPlayingTrack);
+  if (activeIdx !== -1) {
+    state.currentIndex = activeIdx;
+  }
+}
+
+// Perbarui playlist tanpa mengganti lagu aktif.
+renderPlaylistItems(true);
+
+// Perbarui daftar lagu di panel admin.
+renderAdminTrackList(true);
+
 
         renderAdminTrackList(true);
         adminAddTrackForm.reset();
