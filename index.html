@@ -5820,7 +5820,14 @@
       if (submitBtn) submitBtn.disabled = true;
 
       try {
-        const cleanTitle = mp3File.name.replace(/\.[^/.]+$/, '').trim() || 'Untitled Track';
+      const fileBaseName = mp3File.name.replace(/\.[^/.]+$/, '').trim();
+      const titleArtistParts = fileBaseName.split(/\s+-\s+/, 2);
+      const hasArtistSeparator = titleArtistParts.length === 2;
+
+      const cleanTitle = (hasArtistSeparator ? titleArtistParts[0] : fileBaseName).trim() || 'Untitled Track';
+      const cleanArtist = hasArtistSeparator
+  ? (titleArtistParts[1] || '').trim() || 'unknown'
+  : 'unknown';
         setUploadProgressUI(true, 4, 'Membaca durasi MP3...');
         const detectedDuration = await readAudioFileDuration(mp3File);
         const selectedCoverFile = croppedUploadCoverFile || (coverInput.files && coverInput.files[0]) || null;
@@ -5852,7 +5859,7 @@
         setUploadProgressUI(true, 96, 'Menyimpan metadata ke cloud...');
         const insertedRow = await insertTrackToSupabase({
           title: cleanTitle,
-          artist: 'unknown',
+          artist: cleanArtist,
           audio_url: publicAudioUrl,
           cover_url: publicCoverUrl,
           duration: detectedDuration,
@@ -5866,7 +5873,7 @@
           id: insertedRow ? `cloud-${insertedRow.id}` : `local-${Date.now()}`,
           cloudId: insertedRow ? insertedRow.id : null,
           title: cleanTitle,
-          artist: 'unknown',
+          artist: cleanArtist,
           uploadedAt: (insertedRow && insertedRow.created_at) || new Date().toISOString(),
           audioUrl: publicAudioUrl,
           duration: detectedDuration,
