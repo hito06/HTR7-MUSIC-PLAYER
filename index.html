@@ -5181,7 +5181,7 @@
     async function syncTrackCoverToCloud(track) {
       if (!track || !track.cloudId) return;
       try {
-        await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
+        const response = await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
           method: 'PATCH',
           headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
           body: JSON.stringify({
@@ -5189,6 +5189,7 @@
             cloudinary_cover_url: track.cloudinaryCoverUrl
           })
         });
+        if (!response.ok) throw new Error(`Supabase gagal menyimpan URL cover (HTTP ${response.status})`);
       } catch (err) {
         console.warn('Gagal update cover di Supabase:', err);
       }
@@ -6665,20 +6666,35 @@
         if (parsedLyrics.length === 0) parsedLyrics = [{ time: 0, text: cleanTitle }];
 
         setUploadProgressUI(true, 96, 'Menyimpan metadata ke cloud...');
-        const insertedRow = await insertTrackToSupabase({
-          id: uploadTrackId,
-          title: cleanTitle,
-          artist: cleanArtist,
-          audio_url: publicAudioUrl,
-          cloudinary_audio_url: backupAudioUrl,
-          cover_url: publicCoverUrl,
-          cloudinary_cover_url: backupCoverUrl,
-          duration: detectedDuration,
-          likes: 0,
-          lyrics: parsedLyrics
-        });
+        let insertedRow;
+        try {
+          insertedRow = await insertTrackToSupabase({
+            id: uploadTrackId,
+            title: cleanTitle,
+            artist: cleanArtist,
+            audio_url: publicAudioUrl,
+            cloudinary_audio_url: backupAudioUrl,
+            cover_url: publicCoverUrl,
+            cloudinary_cover_url: backupCoverUrl,
+            duration: detectedDuration,
+            likes: 0,
+            lyrics: parsedLyrics
+          });
+        } catch (metadataError) {
+          await Promise.all([
+            deleteMediaFromStorageIfNeeded(publicAudioUrl).catch(() => {}),
+            publicCoverUrl ? deleteMediaFromStorageIfNeeded(publicCoverUrl).catch(() => {}) : Promise.resolve(),
+            deleteCloudinaryMedia(uploadTrackId, 'both').catch(() => {})
+          ]);
+          throw metadataError;
+        }
 
         if (!insertedRow || !insertedRow.id || !insertedRow.cloudinary_audio_url || (hasCover && !insertedRow.cloudinary_cover_url)) {
+          await Promise.all([
+            deleteMediaFromStorageIfNeeded(publicAudioUrl).catch(() => {}),
+            publicCoverUrl ? deleteMediaFromStorageIfNeeded(publicCoverUrl).catch(() => {}) : Promise.resolve(),
+            deleteCloudinaryMedia(uploadTrackId, 'both').catch(() => {})
+          ]);
           throw new Error('Metadata Supabase belum mengonfirmasi kedua salinan file. Periksa koneksi sebelum mencoba lagi.');
         }
 
