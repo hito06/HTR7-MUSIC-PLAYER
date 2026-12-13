@@ -1964,9 +1964,11 @@
           artist: t.artist || 'unknown',
           uploadedAt: t.uploadedAt || new Date().toISOString(),
           audioUrl: t.audioUrl || null,
+          cloudinaryAudioUrl: t.cloudinaryAudioUrl || null,
           duration: Number(t.duration) > 0 ? Number(t.duration) : 0,
           likes: Math.max(0, Number(t.likes) || 0),
           customCoverUrl: t.customCoverUrl || null,
+          cloudinaryCoverUrl: t.cloudinaryCoverUrl || null,
           lyrics: Array.isArray(t.lyrics) ? t.lyrics : []
         }));
         localStorage.setItem(TRACKS_CACHE_STORAGE_KEY, JSON.stringify(slim));
@@ -2293,8 +2295,20 @@
       });
     }
 
+    let activeAudioBackupTrackKey = null;
+    const attemptedAudioBackupTrackKeys = new Set();
+
+    function getTrackPlaybackUrl(track) {
+      if (!track) return null;
+      const trackKey = getTrackKey(track);
+      if (track.cloudinaryAudioUrl && (activeAudioBackupTrackKey === trackKey || !track.audioUrl)) {
+        return track.cloudinaryAudioUrl;
+      }
+      return track.audioUrl || track.cloudinaryAudioUrl || null;
+    }
+
     function isRealAudioTrack(track) {
-      return Boolean(track && track.audioUrl);
+      return Boolean(track && (track.audioUrl || track.cloudinaryAudioUrl));
     }
 
     function getAdjacentPreloadTrack() {
@@ -2310,11 +2324,13 @@
       try {
         const nextTrack = getAdjacentPreloadTrack();
         if (!nextTrack || !isRealAudioTrack(nextTrack)) return;
+        const preloadUrl = getTrackPlaybackUrl(nextTrack);
+        if (!preloadUrl) return;
         const key = String(nextTrack.cloudId || nextTrack.id);
         if (preloadedAudioMap.has(key)) return;
-        preloadedAudioMap.set(key, nextTrack.audioUrl);
-        if (preloadAudioElement.src !== nextTrack.audioUrl) {
-          preloadAudioElement.src = nextTrack.audioUrl;
+        preloadedAudioMap.set(key, preloadUrl);
+        if (preloadAudioElement.src !== preloadUrl) {
+          preloadAudioElement.src = preloadUrl;
           preloadAudioElement.load();
         }
       } catch (_) {}
@@ -2413,21 +2429,22 @@
 
         if (isRealAudioTrack(track)) {
           stopSynthLoop();
-          const urlChanged = activeAudioSourceTrackId !== track.id || htmlAudioPlayer.src !== track.audioUrl;
+          const playbackUrl = getTrackPlaybackUrl(track);
+          const urlChanged = activeAudioSourceTrackId !== track.id || htmlAudioPlayer.src !== playbackUrl;
           if (urlChanged) {
             htmlAudioPlayer.pause();
-            if (isSameOriginOrBlobUrl(track.audioUrl)) {
+            if (isSameOriginOrBlobUrl(playbackUrl)) {
               htmlAudioPlayer.crossOrigin = 'anonymous';
             } else {
               htmlAudioPlayer.removeAttribute('crossorigin');
             }
-            htmlAudioPlayer.src = track.audioUrl;
+            htmlAudioPlayer.src = playbackUrl;
             htmlAudioPlayer.load();
             activeAudioSourceTrackId = track.id;
             try { htmlAudioPlayer.currentTime = 0; } catch (_) {}
           }
 
-          connectHtmlAudioToGraph(isSameOriginOrBlobUrl(track.audioUrl));
+          connectHtmlAudioToGraph(isSameOriginOrBlobUrl(playbackUrl));
 
           const startPlaybackNow = () => {
             if (switchToken !== trackSwitchSeq || !state.isPlaying) return;
@@ -2738,10 +2755,16 @@
     }
 
     function generateCoverSVG(track) {
-      if (track && track.customCoverUrl) {
-        const sep = track.customCoverUrl.includes('?') ? '&' : '?';
+      const primaryCoverUrl = track && track.customCoverUrl ? track.customCoverUrl : null;
+      const backupCoverUrl = track && track.cloudinaryCoverUrl ? track.cloudinaryCoverUrl : null;
+      const displayCoverUrl = primaryCoverUrl || backupCoverUrl;
+      if (displayCoverUrl) {
+        const sep = displayCoverUrl.includes('?') ? '&' : '?';
         const ver = track.coverVer ? `${sep}v=${encodeURIComponent(track.coverVer)}` : '';
-        return `<img src="${escapeHtml(track.customCoverUrl + ver)}" alt="${escapeHtml(track.title)}" class="w-full h-full object-cover" />`;
+        const backupAttr = primaryCoverUrl && backupCoverUrl && primaryCoverUrl !== backupCoverUrl
+          ? ` data-backup-src="${escapeHtml(backupCoverUrl)}"`
+          : '';
+        return `<img src="${escapeHtml(displayCoverUrl + ver)}"${backupAttr} alt="${escapeHtml(track.title)}" class="w-full h-full object-cover" />`;
       }
       const palette = (track && Array.isArray(track.palette) && track.palette.length >= 3)
         ? track.palette
@@ -2914,18 +2937,24 @@
       state.currentTime = 0;
       lastBgTickMs = performance.now();
       const track = TRACKS[state.currentIndex];
+      activeAudioBackupTrackKey = null;
+      attemptedAudioBackupTrackKeys.delete(getTrackKey(track));
+      if (track && !track.audioUrl && track.cloudinaryAudioUrl) {
+        activeAudioBackupTrackKey = getTrackKey(track);
+      }
+      const trackPlaybackUrl = getTrackPlaybackUrl(track);
 
       htmlAudioPlayer.pause();
       if (isRealAudioTrack(track)) {
-        if (activeAudioSourceTrackId !== track.id || htmlAudioPlayer.src !== track.audioUrl) {
+        if (activeAudioSourceTrackId !== track.id || htmlAudioPlayer.src !== trackPlaybackUrl) {
           webAudioCorsBlockedForCurrentSrc = false;
-          if (isSameOriginOrBlobUrl(track.audioUrl)) {
+          if (isSameOriginOrBlobUrl(trackPlaybackUrl)) {
             htmlAudioPlayer.crossOrigin = 'anonymous';
           } else {
             htmlAudioPlayer.removeAttribute('crossorigin');
           }
           htmlAudioPlayer.preload = 'auto';
-          htmlAudioPlayer.src = track.audioUrl;
+          htmlAudioPlayer.src = trackPlaybackUrl;
           htmlAudioPlayer.load();
           activeAudioSourceTrackId = track.id;
         }
@@ -3277,6 +3306,92 @@
       }
       syncLyricsToTime(state.currentTime);
     });
+
+    document.addEventListener('error', (event) => {
+      const image = event.target;
+      if (!image || image.tagName !== 'IMG' || !image.dataset.backupSrc || image.dataset.backupUsed === 'true') return;
+      image.dataset.backupUsed = 'true';
+      image.src = image.dataset.backupSrc;
+    }, true);
+
+    function handleHtmlAudioError() {
+      const track = TRACKS[state.currentIndex];
+      if (!track || !isRealAudioTrack(track) || activeAudioSourceTrackId !== track.id) return;
+      const trackKey = getTrackKey(track);
+
+      if (activeAudioBackupTrackKey === trackKey) {
+        if (state.isPlaying) setPlayingState(false);
+        savePlayerSession(true);
+        showToast('File cadangan Cloudinary juga gagal dimuat.');
+        return;
+      }
+
+      const backupUrl = track.cloudinaryAudioUrl;
+      if (!backupUrl || attemptedAudioBackupTrackKeys.has(trackKey)) {
+        if (state.isPlaying) setPlayingState(false);
+        savePlayerSession(true);
+        showToast('Lagu gagal dimuat dari server utama.');
+        return;
+      }
+
+      const resumeAt = Math.max(0, Number(htmlAudioPlayer.currentTime) || Number(state.currentTime) || 0);
+      const switchToken = trackSwitchSeq;
+      attemptedAudioBackupTrackKeys.add(trackKey);
+      activeAudioBackupTrackKey = trackKey;
+      htmlAudioPlayer.pause();
+      htmlAudioPlayer.removeAttribute('crossorigin');
+      htmlAudioPlayer.src = backupUrl;
+      htmlAudioPlayer.load();
+      state.currentTime = resumeAt;
+      seekSlider.value = resumeAt;
+      currentTimeLabel.textContent = formatTime(resumeAt);
+      syncLyricsToTime(resumeAt);
+      savePlayerSession(true);
+      showToast('Server utama gagal mengirim lagu. Beralih ke Cloudinary...');
+
+      let restored = false;
+      const restoreFromBackup = () => {
+        if (restored) return;
+        restored = true;
+        htmlAudioPlayer.removeEventListener('loadedmetadata', restoreFromBackup);
+        htmlAudioPlayer.removeEventListener('canplay', restoreFromBackup);
+        if (switchToken !== trackSwitchSeq || getTrackKey(TRACKS[state.currentIndex]) !== trackKey) return;
+
+        const duration = htmlAudioPlayer.duration;
+        const safeTime = Number.isFinite(duration) && duration > 0
+          ? Math.min(resumeAt, Math.max(0, duration - 0.25))
+          : resumeAt;
+        try { htmlAudioPlayer.currentTime = safeTime; } catch (_) {}
+        state.currentTime = safeTime;
+        seekSlider.value = safeTime;
+        currentTimeLabel.textContent = formatTime(safeTime);
+        syncLyricsToTime(safeTime);
+
+        if (state.isPlaying) {
+          const playPromise = htmlAudioPlayer.play();
+          if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(() => {
+              if (switchToken === trackSwitchSeq) showToast('Lagu dilanjutkan dari Cloudinary.');
+            }).catch(() => {
+              if (switchToken !== trackSwitchSeq) return;
+              setPlayingState(false);
+              showToast('Cadangan Cloudinary siap, tekan Play untuk melanjutkan.');
+            });
+          } else {
+            showToast('Lagu dilanjutkan dari Cloudinary.');
+          }
+        } else {
+          htmlAudioPlayer.pause();
+          showToast('Cadangan Cloudinary siap digunakan.');
+        }
+        savePlayerSession(true);
+      };
+
+      htmlAudioPlayer.addEventListener('loadedmetadata', restoreFromBackup, { once: true });
+      htmlAudioPlayer.addEventListener('canplay', restoreFromBackup, { once: true });
+    }
+
+    htmlAudioPlayer.addEventListener('error', handleHtmlAudioError);
 
     htmlAudioPlayer.addEventListener('loadedmetadata', () => {
       const track = TRACKS[state.currentIndex];
@@ -5195,6 +5310,8 @@
           r.artist || '',
           r.cover_url || '',
           r.audio_url || '',
+          r.cloudinary_audio_url || '',
+          r.cloudinary_cover_url || '',
           Number(r.duration) || 0,
           Number(r.likes) || 0,
           r.updated_at || r.created_at || '',
@@ -5230,11 +5347,13 @@
           artist: row.artist || 'unknown',
           uploadedAt: row.created_at || (prev && prev.uploadedAt) || new Date().toISOString(),
           audioUrl: row.audio_url || null,
+          cloudinaryAudioUrl: row.cloudinary_audio_url || (prev && prev.cloudinaryAudioUrl) || null,
           duration: Number(row.duration) > 0 ? Number(row.duration) : (prev && prev.duration) || 0,
           likes: cloudLikes,
           liked: prev ? Boolean(prev.liked) : isSavedLiked,
           palette: (prev && prev.palette) || ['#9f1239', '#3b0764', '#09050f'],
           customCoverUrl: row.cover_url || null,
+          cloudinaryCoverUrl: row.cloudinary_cover_url || (prev && prev.cloudinaryCoverUrl) || null,
           coverVer: row.updated_at || row.created_at || (prev && prev.coverVer) || '',
           tempo: (prev && prev.tempo) || 110,
           notes: (prev && prev.notes) || [261.63, 329.63, 392.00, 523.25],
@@ -5326,9 +5445,11 @@
               artist: c.artist,
               created_at: c.uploadedAt,
               audio_url: c.audioUrl,
+              cloudinary_audio_url: c.cloudinaryAudioUrl,
               duration: c.duration,
               likes: c.likes,
               cover_url: c.customCoverUrl,
+              cloudinary_cover_url: c.cloudinaryCoverUrl,
               lyrics: c.lyrics
             })),
             { isBackgroundPoll: false }
@@ -6416,11 +6537,13 @@
           artist: cleanArtist,
           uploadedAt: (insertedRow && insertedRow.created_at) || new Date().toISOString(),
           audioUrl: publicAudioUrl,
+          cloudinaryAudioUrl: insertedRow && insertedRow.cloudinary_audio_url ? insertedRow.cloudinary_audio_url : null,
           duration: detectedDuration,
           likes: 0,
           liked: false,
           palette: ['#be123c', '#581c87', '#09050f'],
           customCoverUrl: publicCoverUrl,
+          cloudinaryCoverUrl: insertedRow && insertedRow.cloudinary_cover_url ? insertedRow.cloudinary_cover_url : null,
           coverVer: String(Date.now()),
           tempo: 112,
           notes: [261.63, 329.63, 392.00, 523.25],
