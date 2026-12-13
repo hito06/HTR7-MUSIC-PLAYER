@@ -244,25 +244,6 @@
     }
 
     .slipmat-turntable-wrap.is-playing {
-      --vinyl-shift: 43%;
-    }
-
-    /* Slipmat tetap di posisi & piringan vinyl bergeser keluar ke kanan */
-    .slipmat-turntable-wrap {
-      position: relative;
-      width: min(44vw, 168px);
-      height: min(44vw, 168px);
-      aspect-ratio: 1 / 1;
-      flex-shrink: 0;
-      box-sizing: border-box;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: visible;
-      --vinyl-shift: 18%;
-    }
-
-    .slipmat-turntable-wrap.is-playing {
       --vinyl-shift: calc(50% + 6px);
     }
 
@@ -322,8 +303,8 @@
       transform: perspective(640px) rotateX(1.5deg) rotateY(-2deg) translate3d(0, -1px, 0);
       opacity: 1;
       pointer-events: none;
-      -webkit-mask-image: radial-gradient(circle 20px at 100% 50%, transparent 18.8px, #000 19.6px);
-      mask-image: radial-gradient(circle 20px at 100% 50%, transparent 18.8px, #000 19.6px);
+      -webkit-mask-image: radial-gradient(circle 20px at 100% 50%, transparent 19px, #000 20px);
+      mask-image: radial-gradient(circle 20px at 100% 50%, transparent 19px, #000 20px);
     }
 
     /* Border lengkung setengah lingkaran simetris di tepi kanan slipmat */
@@ -337,13 +318,13 @@
       transform: translateY(-50%);
       border-radius: 40px 0 0 40px;
       background: transparent;
-      border-top: 2px solid rgba(253, 164, 175, 0.85);
-      border-bottom: 2px solid rgba(253, 164, 175, 0.85);
-      border-left: 2px solid rgba(253, 164, 175, 0.85);
+      border-top: 1px solid rgba(253, 164, 175, 0.72);
+      border-bottom: 1px solid rgba(253, 164, 175, 0.72);
+      border-left: 1px solid rgba(253, 164, 175, 0.72);
       box-sizing: border-box;
       box-shadow:
-        -3px 0 10px rgba(251, 113, 133, 0.45),
-        inset 2px 0 6px rgba(244, 63, 94, 0.25);
+        -1px 0 5px rgba(251, 113, 133, 0.24),
+        inset 1px 0 3px rgba(244, 63, 94, 0.14);
       z-index: 6;
       pointer-events: none;
     }
@@ -551,7 +532,9 @@
       position: relative;
       height: 154px;
       overflow: hidden;
-      background: rgba(5, 3, 10, 0.24);
+      background: rgba(5, 3, 10, 0.12);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
     }
 
     .lyrics-viewport {
@@ -596,6 +579,24 @@
     .lyric-line.near-active {
       opacity: 0.68;
       filter: blur(0.65px);
+    }
+
+    .lyric-line.past-active {
+      color: rgba(216, 208, 228, 0.34);
+      opacity: 0.34;
+      filter: blur(1.35px);
+    }
+
+    .lyric-line.next-active {
+      color: rgba(245, 235, 255, 0.88);
+      opacity: 0.82;
+      filter: blur(0.25px);
+    }
+
+    .lyric-line.future-active {
+      color: rgba(216, 208, 228, 0.38);
+      opacity: 0.38;
+      filter: blur(1.55px);
     }
 
     .lyric-line.active {
@@ -1307,9 +1308,9 @@
           </button>
         </div>
 
-        <div class="mt-2.5 pt-2 border-t border-white/10">
+        <div class="mt-2.5 pt-2 pb-2.5 border-t border-white/10">
           <button id="openPlaylistBtn" type="button" title="Buka Playlist"
-                  class="group w-full flex flex-row items-center justify-center gap-2 py-2 px-4 rounded-2xl border-0 focus:outline-none focus-visible:outline-none transition-none">
+                  class="group w-full flex flex-row items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border-0 focus:outline-none focus-visible:outline-none transition-none">
             <svg class="w-4 h-4 text-rose-400 group-hover:text-rose-300 transition-colors shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
               <path d="M8 21h12a2 2 0 0 0 2-2v-2H10v2a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v3h4"></path>
               <path d="M19 17V5a2 2 0 0 0-2-2H4"></path>
@@ -1832,6 +1833,7 @@
     const CLOUD_API_ENDPOINT = `${SUPABASE_URL}/rest/v1`;
     const LIKED_TRACKS_STORAGE_KEY = 'htr7_liked_tracks_v1';
     const ADMIN_PIN_STORAGE_KEY = 'htr7_admin_pin_v1';
+    const PLAYER_SESSION_STORAGE_KEY = 'htr7_player_session_v1';
     const TRACKS_CACHE_STORAGE_KEY = 'htr7_tracks_cache_v1';
     const CUSTOM_PLAYLISTS_STORAGE_KEY = 'htr7_custom_playlists_v1';
     const DEFAULT_ADMIN_PIN = '7777';
@@ -2015,6 +2017,84 @@
       adminUnlocked: false,
       adminPinCode: loadSavedAdminPin()
     };
+
+    let lastPlayerSessionSaveAt = 0;
+
+    function savePlayerSession(force = false) {
+      const now = Date.now();
+      if (!force && now - lastPlayerSessionSaveAt < 3000) return;
+      lastPlayerSessionSaveAt = now;
+      const track = TRACKS[state.currentIndex];
+      if (!track) return;
+      try {
+        localStorage.setItem(PLAYER_SESSION_STORAGE_KEY, JSON.stringify({
+          trackKey: String(track.cloudId || track.id || ''),
+          currentTime: Math.max(0, Number(state.currentTime) || 0),
+          wasPlaying: Boolean(state.isPlaying),
+          playingContextTab: state.playingContextTab || 'all',
+          isShuffle: Boolean(state.isShuffle),
+          repeatMode: state.repeatMode || 'all',
+          playlistSort: state.playlistSort || 'az'
+        }));
+      } catch (_) {}
+    }
+
+    function restorePlayerSession() {
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(PLAYER_SESSION_STORAGE_KEY) || 'null');
+      } catch (_) {}
+      if (!saved || !saved.trackKey || !TRACKS.length) return;
+
+      const restoredIndex = TRACKS.findIndex((track) =>
+        String(track.cloudId || track.id || '') === String(saved.trackKey)
+      );
+      if (restoredIndex < 0) return;
+
+      state.isShuffle = Boolean(saved.isShuffle);
+      state.repeatMode = ['all', 'one', 'off'].includes(saved.repeatMode) ? saved.repeatMode : 'all';
+      state.playlistSort = saved.playlistSort === 'newest' ? 'newest' : 'az';
+      const savedContext = String(saved.playingContextTab || 'all');
+      state.playingContextTab = savedContext === 'all' ||
+        state.customPlaylists.some((playlist) => playlist.id === savedContext)
+        ? savedContext : 'all';
+
+      const resumeAt = Math.max(0, Number(saved.currentTime) || 0);
+      loadTrack(restoredIndex, false, state.playingContextTab);
+      state.currentTime = resumeAt;
+      seekSlider.value = resumeAt;
+      currentTimeLabel.textContent = formatTime(resumeAt);
+      syncLyricsToTime(resumeAt);
+      syncShuffleUI();
+      syncRepeatUI();
+
+      const finishRestore = () => {
+        try {
+          if (Number.isFinite(htmlAudioPlayer.duration) && htmlAudioPlayer.duration > 0) {
+            htmlAudioPlayer.currentTime = Math.min(resumeAt, Math.max(0, htmlAudioPlayer.duration - 0.25));
+          } else if (resumeAt > 0) {
+            htmlAudioPlayer.currentTime = resumeAt;
+          }
+        } catch (_) {}
+        state.currentTime = resumeAt;
+        seekSlider.value = resumeAt;
+        currentTimeLabel.textContent = formatTime(resumeAt);
+        syncLyricsToTime(resumeAt);
+        if (saved.wasPlaying) setPlayingState(true);
+        savePlayerSession(true);
+      };
+
+      if (isRealAudioTrack(TRACKS[restoredIndex]) && htmlAudioPlayer.readyState < 1) {
+        htmlAudioPlayer.addEventListener('loadedmetadata', finishRestore, { once: true });
+      } else {
+        finishRestore();
+      }
+    }
+
+    window.addEventListener('pagehide', () => savePlayerSession(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') savePlayerSession(true);
+    });
 
     function getTrackKey(track) {
       if (!track) return '';
@@ -2355,7 +2435,13 @@
             if (playPromise && typeof playPromise.catch === 'function') {
               playPromise.catch((err) => {
                 if (switchToken !== trackSwitchSeq) return;
-                if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) return;
+                if (err && err.name === 'AbortError') return;
+                if (err && err.name === 'NotAllowedError') {
+                  setPlayingState(false);
+                  savePlayerSession(true);
+                  showToast('Posisi lagu dipulihkan. Tekan Play untuk melanjutkan.');
+                  return;
+                }
                 if (isAudioRoutedThroughWebAudio) {
                   webAudioCorsBlockedForCurrentSrc = true;
                   connectHtmlAudioToGraph(false);
@@ -2936,6 +3022,9 @@
         if (idx === activeIdx && !el.classList.contains('active')) activeChanged = true;
         el.classList.toggle('active', idx === activeIdx);
         el.classList.toggle('near-active', Math.abs(idx - activeIdx) === 1);
+        el.classList.toggle('past-active', idx < activeIdx);
+        el.classList.toggle('next-active', idx === activeIdx + 1);
+        el.classList.toggle('future-active', idx > activeIdx + 1);
       });
 
       if (activeChanged || !lyricsViewport.dataset.hasSyncedActive) {
@@ -2953,6 +3042,7 @@
       if (!TRACKS.length) playing = false;
       state.isPlaying = playing;
       lastBgTickMs = performance.now();
+      savePlayerSession(true);
 
       try {
         if ('mediaSession' in navigator) {
@@ -3216,6 +3306,7 @@
       seekSlider.value = state.currentTime;
       currentTimeLabel.textContent = formatTime(state.currentTime);
       syncLyricsToTime(state.currentTime);
+      savePlayerSession(false);
     });
 
     let advancingAfterAudioEnd = false;
@@ -6479,6 +6570,7 @@ renderAdminTrackList(true);
       await checkServerConnection(false);
       await loadAdminPinFromSupabase();
       await loadTracksFromSupabase({ isBackgroundPoll: false });
+      restorePlayerSession();
       setupSupabaseRealtime();
 
       // Sinkronisasi playlist/lirik mengandalkan Supabase Realtime.
