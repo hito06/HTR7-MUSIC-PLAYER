@@ -4944,6 +4944,100 @@
       });
     }
 
+    async function requestCloudinaryUploadSignature(trackId, mediaKind) {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/cloudinary-sign-upload`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          'x-admin-pin': String(state.adminPinCode || '')
+        },
+        body: JSON.stringify({ track_id: trackId, media_kind: mediaKind })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.signature) {
+        throw new Error(payload.error || `Gagal meminta izin unggah Cloudinary (HTTP ${response.status})`);
+      }
+      return payload;
+    }
+
+    async function uploadFileDirectToCloudinary(file, trackId, mediaKind, onProgress) {
+      const signature = await requestCloudinaryUploadSignature(trackId, mediaKind);
+      return new Promise((resolve, reject) => {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('public_id', signature.public_id);
+        form.append('timestamp', String(signature.timestamp));
+        form.append('overwrite', String(signature.overwrite || 'true'));
+        form.append('api_key', signature.api_key);
+        form.append('signature', signature.signature);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${signature.cloud_name}/${signature.resource_type}/upload`, true);
+        xhr.timeout = 90000;
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable && evt.total > 0 && typeof onProgress === 'function') {
+            onProgress(Math.max(5, Math.min(100, Math.round((evt.loaded / evt.total) * 100))));
+          }
+        };
+        xhr.ontimeout = () => reject(new Error('Upload Cloudinary timeout'));
+        xhr.onerror = () => reject(new Error('Jaringan gagal saat mengunggah ke Cloudinary'));
+        xhr.onabort = () => reject(new Error('Upload Cloudinary dibatalkan'));
+        xhr.onload = () => {
+          let payload = {};
+          try { payload = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+          if (xhr.status >= 200 && xhr.status < 300 && payload.secure_url) {
+            if (Number(payload.bytes) !== Number(file.size)) {
+              reject(new Error('Ukuran file hasil cadangan tidak cocok dengan file asli'));
+              return;
+            }
+            if (typeof onProgress === 'function') onProgress(100);
+            resolve(payload.secure_url);
+          } else {
+            reject(new Error(payload.error?.message || `Cloudinary HTTP ${xhr.status}`));
+          }
+        };
+        xhr.send(form);
+      });
+    }
+
+    async function uploadMediaFileWithCloudinaryFallback(file, folderName, onProgress, trackId, mediaKind) {
+      if (!file) throw new Error('File belum dipilih');
+      if (Number(file.size) > 50 * 1024 * 1024) {
+        throw new Error('Ukuran file maksimal 50 MB');
+      }
+      try {
+        const url = await uploadMediaFileWithProgress(file, folderName, onProgress);
+        return { url, cloudinaryUrl: null, usedCloudinary: false };
+      } catch (primaryError) {
+        if (String(primaryError.message || '').includes('dibatalkan')) throw primaryError;
+        console.warn('Upload Supabase gagal, mencoba Cloudinary:', primaryError);
+        try {
+          const cloudinaryUrl = await uploadFileDirectToCloudinary(file, trackId, mediaKind, onProgress);
+          return { url: cloudinaryUrl, cloudinaryUrl, usedCloudinary: true };
+        } catch (backupError) {
+          throw new Error(`Supabase: ${primaryError.message || 'gagal upload'}. Cloudinary: ${backupError.message || 'gagal upload'}`);
+        }
+      }
+    }
+
+    async function mirrorTrackToCloudinary(trackId) {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/cloudinary-mirror`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          'x-admin-pin': String(state.adminPinCode || '')
+        },
+        body: JSON.stringify({ track_id: trackId })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || `Gagal membuat cadangan Cloudinary (HTTP ${response.status})`);
+      }
+      return payload;
+    }
+
     async function insertTrackToSupabase(payload) {
       const res = await fetch(`${CLOUD_API_ENDPOINT}/tracks`, {
         method: 'POST',
@@ -6323,9 +6417,12 @@
       if (saveCoverBtn) saveCoverBtn.disabled = true;
       showToast('Mengunggah cover baru...');
       try {
-        const publicCoverUrl = await uploadMediaFileWithProgress(file, 'covers');
+        const trackIdForBackup = track.cloudId || String(track.id || '').replace(/^cloud-/, '');
+        const coverUpload = await uploadMediaFileWithCloudinaryFallback(file, 'covers', null, trackIdForBackup, 'cover');
+        const publicCoverUrl = coverUpload.url;
         const oldCoverUrl = track.customCoverUrl;
         track.customCoverUrl = publicCoverUrl;
+        track.cloudinaryCoverUrl = coverUpload.cloudinaryUrl || null;
         track.coverVer = String(Date.now());
         lastCloudTracksFingerprint = '';
         writeCachedTracks(TRACKS);
@@ -6338,11 +6435,21 @@
         renderPlaylistItems(true);
         renderAdminTrackList(true);
         await syncTrackCoverToCloud(track);
+        let coverBackupWarning = '';
+        if (track.cloudId) {
+          try {
+            const mirrored = await mirrorTrackToCloudinary(track.cloudId);
+            track.cloudinaryCoverUrl = mirrored.cover_url || track.cloudinaryCoverUrl;
+          } catch (mirrorError) {
+            console.warn('Cover tersimpan, tetapi cadangan Cloudinary belum selesai:', mirrorError);
+            coverBackupWarning = ' (cadangan Cloudinary belum aktif)';
+          }
+        }
         await loadTracksFromSupabase({ isBackgroundPoll: false });
         if (oldCoverUrl && oldCoverUrl !== publicCoverUrl) {
           await deleteMediaFromStorageIfNeeded(oldCoverUrl);
         }
-        showToast('Cover diperbarui & tersimpan');
+        showToast(coverBackupWarning ? `Cover tersimpan${coverBackupWarning}` : 'Cover diperbarui & dicadangkan');
       } catch (err) {
         showToast(`Gagal unggah cover: ${err.message || 'Cek Storage'}`);
       } finally {
@@ -6493,18 +6600,24 @@
         const detectedDuration = await readAudioFileDuration(mp3File);
         const selectedCoverFile = croppedUploadCoverFile || (coverInput.files && coverInput.files[0]) || null;
         const hasCover = Boolean(selectedCoverFile);
+        const uploadTrackId = crypto.randomUUID();
 
-        const publicAudioUrl = await uploadMediaFileWithProgress(mp3File, 'tracks', (pct) => {
+        const audioUpload = await uploadMediaFileWithCloudinaryFallback(mp3File, 'tracks', (pct) => {
           const mappedPct = hasCover ? Math.round(5 + pct * 0.65) : Math.round(5 + pct * 0.85);
           setUploadProgressUI(true, mappedPct, 'Mengunggah file MP3...');
-        });
+        }, uploadTrackId, 'audio');
+        const publicAudioUrl = audioUpload.url;
+        const backupAudioUrl = audioUpload.cloudinaryUrl;
 
         let publicCoverUrl = null;
+        let backupCoverUrl = null;
         if (hasCover) {
-          publicCoverUrl = await uploadMediaFileWithProgress(selectedCoverFile, 'covers', (pct) => {
+          const coverUpload = await uploadMediaFileWithCloudinaryFallback(selectedCoverFile, 'covers', (pct) => {
             const mappedPct = Math.round(70 + pct * 0.2);
             setUploadProgressUI(true, mappedPct, 'Mengunggah cover...');
-          });
+          }, uploadTrackId, 'cover');
+          publicCoverUrl = coverUpload.url;
+          backupCoverUrl = coverUpload.cloudinaryUrl;
         }
 
         setUploadProgressUI(true, 92, 'Memproses lirik...');
@@ -6519,14 +6632,31 @@
 
         setUploadProgressUI(true, 96, 'Menyimpan metadata ke cloud...');
         const insertedRow = await insertTrackToSupabase({
+          id: uploadTrackId,
           title: cleanTitle,
           artist: cleanArtist,
           audio_url: publicAudioUrl,
+          cloudinary_audio_url: backupAudioUrl,
           cover_url: publicCoverUrl,
+          cloudinary_cover_url: backupCoverUrl,
           duration: detectedDuration,
           likes: 0,
           lyrics: parsedLyrics
         });
+
+        let backupStatus = (backupAudioUrl || backupCoverUrl) ? 'cadangan tersimpan' : 'cadangan sedang dibuat';
+        if (insertedRow && insertedRow.id && (!backupAudioUrl || (hasCover && !backupCoverUrl))) {
+          setUploadProgressUI(true, 98, 'Membuat salinan cadangan...');
+          try {
+            const mirrored = await mirrorTrackToCloudinary(insertedRow.id);
+            insertedRow.cloudinary_audio_url = mirrored.audio_url || backupAudioUrl;
+            insertedRow.cloudinary_cover_url = mirrored.cover_url || backupCoverUrl;
+            backupStatus = mirrored.warning ? 'audio dicadangkan, cover perlu dicek' : 'cadangan siap';
+          } catch (mirrorError) {
+            console.warn('Lagu tersimpan, tetapi cadangan Cloudinary belum selesai:', mirrorError);
+            backupStatus = 'cadangan Cloudinary belum aktif';
+          }
+        }
 
         setUploadProgressUI(true, 100, 'Unggahan selesai!');
 
@@ -6580,7 +6710,7 @@ renderAdminTrackList(true);
         adminAddTrackForm.reset();
         croppedUploadCoverFile = null;
         setUploadLyricsMode('file');
-        showToast(`Lagu terunggah ke Cloud: ${cleanTitle}`);
+        showToast(`Lagu terunggah ke Cloud: ${cleanTitle} • ${backupStatus}`);
         await loadTracksFromSupabase({ isBackgroundPoll: false });
       } catch (err) {
         console.error('Upload cloud error:', err);
