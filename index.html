@@ -2553,8 +2553,11 @@
           navigator.mediaSession.metadata = null;
           return;
         }
-        const artworkList = track.customCoverUrl
-          ? [{ src: track.customCoverUrl, sizes: '512x512', type: 'image/jpeg' }]
+        const artworkUrl = (typeof track.customCoverUrl === 'string' && track.customCoverUrl.startsWith('blob:'))
+          ? track.customCoverUrl
+          : track.cloudinaryCoverUrl;
+        const artworkList = artworkUrl
+          ? [{ src: artworkUrl, sizes: '512x512', type: 'image/jpeg' }]
           : [];
         navigator.mediaSession.metadata = new MediaMetadata({
           title: track.title || 'Untitled',
@@ -2751,7 +2754,10 @@
     }
 
     function generateCoverSVG(track) {
-      const displayCoverUrl = track && track.cloudinaryCoverUrl ? track.cloudinaryCoverUrl : null;
+      const localPreviewUrl = track && typeof track.customCoverUrl === 'string' && track.customCoverUrl.startsWith('blob:')
+        ? track.customCoverUrl
+        : null;
+      const displayCoverUrl = localPreviewUrl || (track && track.cloudinaryCoverUrl ? track.cloudinaryCoverUrl : null);
       if (displayCoverUrl) {
         const sep = displayCoverUrl.includes('?') ? '&' : '?';
         const ver = track.coverVer ? `${sep}v=${encodeURIComponent(track.coverVer)}` : '';
@@ -3700,7 +3706,9 @@
         const isActive = globalIdx === state.currentIndex;
         const showNewBadge = isTrackNew(track.uploadedAt);
         const rowKey = String(track.cloudId || track.id || globalIdx);
-        const currentCoverUrl = track.customCoverUrl || '';
+        const currentCoverUrl = (typeof track.customCoverUrl === 'string' && track.customCoverUrl.startsWith('blob:'))
+          ? track.customCoverUrl
+          : (track.cloudinaryCoverUrl || '');
 
         let item = existingRowMap.get(rowKey);
         if (!item) {
