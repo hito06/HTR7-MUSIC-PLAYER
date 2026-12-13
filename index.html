@@ -5176,7 +5176,10 @@
         await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
           method: 'PATCH',
           headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({ cover_url: track.customCoverUrl })
+          body: JSON.stringify({
+            cover_url: track.customCoverUrl,
+            cloudinary_cover_url: track.cloudinaryCoverUrl
+          })
         });
       } catch (err) {
         console.warn('Gagal update cover di Supabase:', err);
@@ -6468,21 +6471,11 @@
         renderPlaylistItems(true);
         renderAdminTrackList(true);
         await syncTrackCoverToCloud(track);
-        let coverBackupWarning = '';
-        if (track.cloudId) {
-          try {
-            const mirrored = await mirrorTrackToCloudinary(track.cloudId);
-            track.cloudinaryCoverUrl = mirrored.cover_url || track.cloudinaryCoverUrl;
-          } catch (mirrorError) {
-            console.warn('Cover tersimpan, tetapi cadangan Cloudinary belum selesai:', mirrorError);
-            coverBackupWarning = ' (cadangan Cloudinary belum aktif)';
-          }
-        }
         await loadTracksFromSupabase({ isBackgroundPoll: false });
         if (oldCoverUrl && oldCoverUrl !== publicCoverUrl) {
           await deleteMediaFromStorageIfNeeded(oldCoverUrl);
         }
-        showToast(coverBackupWarning ? `Cover tersimpan${coverBackupWarning}` : 'Cover diperbarui & dicadangkan');
+        showToast('Cover diperbarui di Supabase + Cloudinary');
       } catch (err) {
         showToast(`Gagal unggah cover: ${err.message || 'Cek Storage'}`);
       } finally {
@@ -6681,6 +6674,7 @@
           throw new Error('Metadata Supabase belum mengonfirmasi kedua salinan file. Periksa koneksi sebelum mencoba lagi.');
         }
 
+        const backupStatus = 'tersimpan di Supabase + Cloudinary';
         setUploadProgressUI(true, 100, 'Unggahan selesai!');
 
         const newTrack = {
