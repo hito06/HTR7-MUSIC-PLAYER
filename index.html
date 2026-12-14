@@ -5197,22 +5197,23 @@
       return payload;
     }
 
-    async function insertTrackToSupabase(payload) {
-      const res = await fetch(`${CLOUD_API_ENDPOINT}/tracks`, {
+    async function callAdminApi(action, payload = {}) {
+      if (!state.adminPinCode) throw new Error('Masuk ke panel admin terlebih dahulu');
+      const response = await fetch(SUPABASE_URL + '/functions/v1/admin-api', {
         method: 'POST',
-        headers: buildSupabaseHeaders({
-          'Content-Type': 'application/json',
-          Prefer: 'return=representation'
-        }),
-        body: JSON.stringify([payload])
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, 'x-admin-pin': String(state.adminPinCode) },
+        body: JSON.stringify({ action, ...payload })
       });
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        throw new Error(errText || `HTTP ${res.status}`);
-      }
-      const rows = await res.json().catch(() => []);
-      return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || ('Permintaan admin gagal (HTTP ' + response.status + ')'));
+      return result;
     }
+
+    async function insertTrackToSupabase(payload) {
+      const result = await callAdminApi('insert_track', { payload });
+      return result.row || null;
+    }
+
 
     function extractMediaStoragePath(urlStr) {
       if (!urlStr || typeof urlStr !== 'string') return null;
@@ -5226,31 +5227,22 @@
     async function deleteMediaFromStorageIfNeeded(urlStr) {
       const objectPath = extractMediaStoragePath(urlStr);
       if (!objectPath) return true;
-      const response = await fetch(`${SUPABASE_URL}/storage/v1/object/media/${objectPath}`, {
-        method: 'DELETE',
-        headers: buildSupabaseHeaders()
-      });
-      if (!response.ok && response.status !== 404) {
-        throw new Error(`Gagal menghapus file Supabase Storage (HTTP ${response.status})`);
-      }
+      await callAdminApi('delete_storage_object', { url: urlStr });
       return true;
     }
+
 
     async function deleteTrackFromSupabase(track) {
       if (!track || !track.cloudId) return true;
       try {
-        // Cloudinary dihapus lebih dulu. Jika gagal, data Supabase tetap utuh.
+        // Hapus cadangan Cloudinary lebih dulu; jika gagal, metadata Supabase tetap utuh.
         await deleteCloudinaryMedia(String(track.cloudId), 'both');
-        const res = await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'DELETE',
-          headers: buildSupabaseHeaders({ Prefer: 'return=minimal' })
-        });
-        if (!res.ok) {
-          // Pulihkan salinan Cloudinary dari sumber Supabase jika penghapusan metadata gagal.
-          try { await mirrorTrackToCloudinary(track.cloudId); } catch (restoreError) {
-            console.error('Pemulihan salinan Cloudinary gagal:', restoreError);
-          }
-          return false;
+        try {
+          await callAdminApi('delete_track', { track_id: String(track.cloudId) });
+        } catch (deleteError) {
+          try { await mirrorTrackToCloudinary(track.cloudId); }
+          catch (restoreError) { console.error('Pemulihan salinan Cloudinary gagal:', restoreError); }
+          throw deleteError;
         }
         await Promise.all([
           deleteMediaFromStorageIfNeeded(track.audioUrl),
@@ -5263,18 +5255,14 @@
       }
     }
 
+
     async function patchTrackMetadata(track, patch, label) {
       if (!track || !track.cloudId) throw new Error('ID lagu tidak tersedia di Supabase');
-      const response = await fetch(CLOUD_API_ENDPOINT + '/tracks?id=eq.' + encodeURIComponent(track.cloudId), {
-        method: 'PATCH',
-        headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
-        body: JSON.stringify(patch)
-      });
-      if (!response.ok) throw new Error('Supabase gagal menyimpan ' + label + ' (HTTP ' + response.status + ')');
-      const rows = await response.json().catch(() => []);
-      if (!Array.isArray(rows) || rows.length === 0) throw new Error('Data ' + label + ' tidak ditemukan atau tidak berubah di Supabase');
-      return rows[0];
+      const result = await callAdminApi('update_track', { track_id: String(track.cloudId), patch });
+      if (!result.row) throw new Error('Supabase tidak mengembalikan data ' + label);
+      return result.row;
     }
+
 
     async function syncTrackTitleToCloud(track) {
       return patchTrackMetadata(track, { title: track.title }, 'judul lagu');
@@ -5387,48 +5375,20 @@
       if (!track || !track.cloudId || !comment || !SUPABASE_URL || !SUPABASE_KEY) return true;
       const commentIdStr = comment.id !== null && comment.id !== undefined ? String(comment.id).trim() : '';
       const commentTextStr = String(comment.text || '').trim();
+      if (!commentIdStr) return true;
       markCommentDeleted(track.cloudId, commentIdStr, commentTextStr);
       activeCommentMutationCount += 1;
-
       try {
-        const encodedTrackId = encodeURIComponent(String(track.cloudId));
-        if (commentIdStr) {
-          const isNumericId = /^\d+$/.test(commentIdStr);
-          const idCandidates = isNumericId
-            ? [commentIdStr, `"${commentIdStr.replace(/"/g, '')}"`]
-            : [`"${commentIdStr.replace(/"/g, '')}"`, commentIdStr];
-
-          for (const candidate of idCandidates) {
-            const res = await fetch(
-              `${CLOUD_API_ENDPOINT}/track_comments?track_id=eq.${encodedTrackId}&id=eq.${encodeURIComponent(candidate)}`,
-              { method: 'DELETE', headers: buildSupabaseHeaders({ Prefer: 'return=representation' }) }
-            );
-            if (res.ok) {
-              const deletedRows = await res.json().catch(() => []);
-              if (Array.isArray(deletedRows) && deletedRows.length > 0) return true;
-            } else if (res.status === 401 || res.status === 403) {
-              return true;
-            }
-          }
-        }
-        if (commentTextStr) {
-          const resByText = await fetch(
-            `${CLOUD_API_ENDPOINT}/track_comments?track_id=eq.${encodedTrackId}&content=eq.${encodeURIComponent(commentTextStr)}`,
-            { method: 'DELETE', headers: buildSupabaseHeaders({ Prefer: 'return=representation' }) }
-          );
-          if (resByText.ok) {
-            const deletedRows = await resByText.json().catch(() => []);
-            if (Array.isArray(deletedRows) && deletedRows.length > 0) return true;
-          }
-        }
+        await callAdminApi('delete_comment', { track_id: String(track.cloudId), comment_id: commentIdStr });
         return true;
       } catch (err) {
         console.warn('Gagal hapus komentar di Supabase:', err);
-        return true;
+        return false;
       } finally {
         activeCommentMutationCount = Math.max(0, activeCommentMutationCount - 1);
       }
     }
+
 
     async function loadCommentsForTrackFromSupabase(track) {
       if (!track || !track.cloudId || activeCommentMutationCount > 0) return;
