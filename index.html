@@ -3839,7 +3839,7 @@
             </div>
             <span data-slot="duration" class="text-[10px] font-mono shrink-0">0:00</span>
             <button type="button" data-slot="more-btn" title="Opsi lagu"
-                    class="w-5 h-6 -mr-1 rounded-md hover:bg-white/10 text-rose-200/75 hover:text-white flex items-center justify-center shrink-0 text-xs leading-none">
+                    class="w-6 h-7 -mr-1 rounded-md hover:bg-white/10 text-rose-200/75 hover:text-white flex items-center justify-center shrink-0 text-sm leading-none">
               ⋮
             </button>
           `;
@@ -3929,7 +3929,7 @@
 
         const moreBtnEl = item.querySelector('[data-slot="more-btn"]');
         if (moreBtnEl) {
-          moreBtnEl.className = 'w-5 h-6 -mr-1 rounded-md text-rose-200/75 flex items-center justify-center shrink-0 text-xs leading-none transition-none focus:outline-none';
+          moreBtnEl.className = 'w-6 h-7 -mr-1 rounded-md text-rose-200/75 flex items-center justify-center shrink-0 text-sm leading-none transition-none focus:outline-none';
         }
 
         const coverBox = item.querySelector('[data-slot="cover-box"]');
@@ -4257,7 +4257,7 @@
         '#trackActionMenuPopup',
         '#playlistPickerPopup'
       ];
-      const hadTrackMenu = Boolean(document.getElementById('trackActionMenuPopup'));
+      const hadDismissiblePopup = popupSelectors.some((selector) => Boolean(document.querySelector(selector)));
       const clickedPopup = popupSelectors.find((selector) => {
         const popup = document.querySelector(selector);
         return popup && popup.contains(e.target);
@@ -4278,11 +4278,12 @@
         if (trigger) trigger.setAttribute('aria-expanded', 'false');
       }
 
-      // Saat menu titik tiga terbuka, sentuhan pada baris lagu hanya menutup menu.
-      // Klik berikutnya yang baru boleh menjalankan pemutaran.
-      if (!clickedPopup && hadTrackMenu
+      // Saat pop-up apa pun terbuka, sentuhan pada area baris lagu hanya menutup pop-up.
+      // Tombol di dalam baris (like, komentar, titik tiga) tetap menjalankan fungsinya.
+      // Klik berikutnya pada area lagu yang baru boleh menjalankan pemutaran.
+      if (!clickedPopup && hadDismissiblePopup
           && e.target.closest('[data-track-index]')
-          && !e.target.closest('[data-slot="more-btn"]')) {
+          && !e.target.closest('button')) {
         suppressNextRowPlayOnce = true;
       }
     }, true);
