@@ -6520,45 +6520,38 @@
       const track = getEditingTrack();
       if (!track) return;
       const newTitle = adminEditTitleInput.value.trim();
-      if (!newTitle) {
-        showToast('Nama lagu tidak boleh kosong');
-        return;
-      }
-
+      if (!newTitle) { showToast('Nama lagu tidak boleh kosong'); return; }
+      const oldTitle = track.title;
       const activeTrack = TRACKS[state.currentIndex];
       track.title = newTitle;
+      try { await syncTrackTitleToCloud(track); }
+      catch (err) { track.title = oldTitle; showToast('Nama lagu gagal disimpan: ' + err.message); return; }
       applyCurrentTrackSort();
       writeCachedTracks(TRACKS);
       if (activeTrack) {
         const nextActiveIdx = TRACKS.indexOf(activeTrack);
         if (nextActiveIdx !== -1) state.currentIndex = nextActiveIdx;
       }
-
-      adminEditTrackHeading.textContent = `Edit: ${track.title}`;
-      if (TRACKS[state.currentIndex] === track) {
-        updateTitleMarquee(track.title);
-        updateMediaSessionMetadata(track);
-      }
+      adminEditTrackHeading.textContent = 'Edit: ' + track.title;
+      if (TRACKS[state.currentIndex] === track) { updateTitleMarquee(track.title); updateMediaSessionMetadata(track); }
       renderPlaylistItems(true);
       renderAdminTrackList(true);
-      showToast('Nama lagu diperbarui');
-      await syncTrackTitleToCloud(track);
+      showToast('Nama lagu berhasil diperbarui');
     });
 
     document.getElementById('adminSaveArtistBtn').addEventListener('click', async () => {
       const track = getEditingTrack();
       if (!track) return;
       const newArtist = adminEditArtistInput.value.trim() || 'unknown';
+      const oldArtist = track.artist;
       track.artist = newArtist;
+      try { await syncTrackArtistToCloud(track); }
+      catch (err) { track.artist = oldArtist; showToast('Nama artis gagal disimpan: ' + err.message); return; }
       writeCachedTracks(TRACKS);
-      if (TRACKS[state.currentIndex] === track) {
-        trackArtist.textContent = track.artist;
-        updateMediaSessionMetadata(track);
-      }
+      if (TRACKS[state.currentIndex] === track) { trackArtist.textContent = track.artist; updateMediaSessionMetadata(track); }
       renderPlaylistItems(true);
       renderAdminTrackList(true);
-      showToast('Nama artis diperbarui');
-      await syncTrackArtistToCloud(track);
+      showToast('Nama artis berhasil diperbarui');
     });
 
     document.getElementById('adminSaveCoverBtn').addEventListener('click', async () => {
@@ -6631,15 +6624,17 @@
         return;
       }
 
+      const previousLyrics = track.lyrics;
       track.lyrics = parsed;
+      try { await syncTrackLyricsToCloud(track); }
+      catch (err) { track.lyrics = previousLyrics; showToast('Lirik gagal disimpan: ' + err.message); return; }
       writeCachedTracks(TRACKS);
       adminEditLyricsPasteText.value = formatLyricsToTimestampText(parsed);
       if (TRACKS[state.currentIndex] === track) {
         renderLyrics(track);
         syncLyricsToTime(state.currentTime);
       }
-      showToast('Lirik diperbarui');
-      await syncTrackLyricsToCloud(track);
+      showToast('Lirik berhasil diperbarui');
     });
 
     const adminTrackList = document.getElementById('adminTrackList');
