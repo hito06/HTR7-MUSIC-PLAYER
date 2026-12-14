@@ -5263,60 +5263,33 @@
       }
     }
 
+    async function patchTrackMetadata(track, patch, label) {
+      if (!track || !track.cloudId) throw new Error('ID lagu tidak tersedia di Supabase');
+      const response = await fetch(CLOUD_API_ENDPOINT + '/tracks?id=eq.' + encodeURIComponent(track.cloudId), {
+        method: 'PATCH',
+        headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+        body: JSON.stringify(patch)
+      });
+      if (!response.ok) throw new Error('Supabase gagal menyimpan ' + label + ' (HTTP ' + response.status + ')');
+      const rows = await response.json().catch(() => []);
+      if (!Array.isArray(rows) || rows.length === 0) throw new Error('Data ' + label + ' tidak ditemukan atau tidak berubah di Supabase');
+      return rows[0];
+    }
+
     async function syncTrackTitleToCloud(track) {
-      if (!track || !track.cloudId) return;
-      try {
-        await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'PATCH',
-          headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({ title: track.title })
-        });
-      } catch (err) {
-        console.warn('Gagal update judul di Supabase:', err);
-      }
+      return patchTrackMetadata(track, { title: track.title }, 'judul lagu');
     }
 
     async function syncTrackArtistToCloud(track) {
-      if (!track || !track.cloudId) return;
-      try {
-        await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'PATCH',
-          headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({ artist: track.artist })
-        });
-      } catch (err) {
-        console.warn('Gagal update artis di Supabase:', err);
-      }
+      return patchTrackMetadata(track, { artist: track.artist }, 'nama artis');
     }
 
     async function syncTrackLyricsToCloud(track) {
-      if (!track || !track.cloudId) return;
-      try {
-        await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'PATCH',
-          headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({ lyrics: track.lyrics })
-        });
-      } catch (err) {
-        console.warn('Gagal update lirik di Supabase:', err);
-      }
+      return patchTrackMetadata(track, { lyrics: track.lyrics }, 'lirik');
     }
 
     async function syncTrackCoverToCloud(track) {
-      if (!track || !track.cloudId) return;
-      try {
-        const response = await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'PATCH',
-          headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({
-            cover_url: track.customCoverUrl,
-            cloudinary_cover_url: track.cloudinaryCoverUrl
-          })
-        });
-        if (!response.ok) throw new Error(`Supabase gagal menyimpan URL cover (HTTP ${response.status})`);
-      } catch (err) {
-        console.warn('Gagal update cover di Supabase:', err);
-      }
+      return patchTrackMetadata(track, { cover_url: track.customCoverUrl, cloudinary_cover_url: track.cloudinaryCoverUrl }, 'URL cover');
     }
 
     const likeSyncQueues = new Map();
@@ -5510,7 +5483,7 @@
 
     async function sendFeedbackToSupabase(message) {
       try {
-        const res = await fetch(`${CLOUD_API_ENDPOINT}/feedback_messages`, {
+        const res = await fetch(`${CLOUD_API_ENDPOINT}/app_feedback`, {
           method: 'POST',
           headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
           body: JSON.stringify([{ message }])
@@ -5866,20 +5839,30 @@
     document.getElementById('closeAdminPinBtn').addEventListener('click', closeAdminPinModal);
 
     adminPinInput.addEventListener('input', () => {
-      const entered = adminPinInput.value.trim();
-      if (!entered) {
-        adminPinError.classList.add('hidden');
-        return;
-      }
-      if (entered === state.adminPinCode) unlockAndOpenAdminPanel();
-      else if (entered.length >= state.adminPinCode.length) adminPinError.classList.remove('hidden');
-      else adminPinError.classList.add('hidden');
+      adminPinError.classList.add('hidden');
     });
 
-    adminPinForm.addEventListener('submit', (e) => {
+    adminPinForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (adminPinInput.value.trim() === state.adminPinCode) unlockAndOpenAdminPanel();
-      else adminPinError.classList.remove('hidden');
+      const enteredPin = adminPinInput.value.trim();
+      if (!/^\\d{4,6}$/.test(enteredPin)) { adminPinError.classList.remove('hidden'); return; }
+      const submitBtn = adminPinForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const response = await fetch(SUPABASE_URL + '/functions/v1/admin-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+          body: JSON.stringify({ action: 'verify', pin: enteredPin })
+        });
+        if (!response.ok) { adminPinError.classList.remove('hidden'); return; }
+        state.adminPinCode = enteredPin;
+        unlockAndOpenAdminPanel();
+      } catch (err) {
+        console.warn('Verifikasi PIN admin gagal:', err);
+        showToast('Tidak bisa memeriksa PIN. Coba lagi.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
 
     sidebarAdminBtn.addEventListener('click', () => {
@@ -5989,13 +5972,17 @@
         showToast('PIN harus 4–6 digit angka');
         return;
       }
-      state.adminPinCode = nextPin;
-      saveAdminPinToStorage(nextPin);
       const savedCloud = await saveAdminPinToSupabase(nextPin);
+      if (!savedCloud) {
+        showToast('PIN gagal diperbarui di server. PIN lama tetap aktif.');
+        return;
+      }
+      state.adminPinCode = nextPin;
+      saveAdminPinToStorage();
       pinInput.value = '';
       adminChangePinCollapse.classList.add('hidden');
       adminTogglePinBoxBtn.setAttribute('aria-expanded', 'false');
-      showToast(savedCloud ? 'PIN Admin tersimpan di Supabase' : 'PIN Admin diperbarui (lokal)');
+      showToast('PIN Admin berhasil diperbarui');
     });
 
     let editingTrackIndex = null;
