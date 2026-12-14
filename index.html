@@ -302,7 +302,8 @@
       align-items: flex-start;
       justify-content: space-between;
       padding: 12px 14px;
-      transform: perspective(640px) rotateX(1.5deg) rotateY(-2deg) translate3d(0, -1px, 0);
+      /* Tanpa kemiringan: pusat cekungan harus tepat segaris dengan lubang vinyl. */
+      transform: none;
       opacity: 1;
       pointer-events: none;
       -webkit-mask-image: radial-gradient(circle 20px at 100% 50%, transparent 19px, #000 20px);
