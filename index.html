@@ -4249,6 +4249,43 @@
       });
     }
 
+    // Tutup pop-up melayang pada fase capture agar selalu terjadi sebelum aksi tombol/baris dijalankan.
+    document.addEventListener('click', (e) => {
+      const popupSelectors = [
+        '#playlistMinePopup',
+        '#playlistQueuePopup',
+        '#trackActionMenuPopup',
+        '#playlistPickerPopup'
+      ];
+      const clickedPopup = popupSelectors.find((selector) => {
+        const popup = document.querySelector(selector);
+        return popup && popup.contains(e.target);
+      });
+
+      popupSelectors.forEach((selector) => {
+        if (selector === clickedPopup) return;
+        const popup = document.querySelector(selector);
+        if (popup) popup.remove();
+      });
+
+      if (document.getElementById('playlistMinePopup') === null) {
+        const trigger = document.getElementById('playlistMineBtn');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      }
+      if (document.getElementById('playlistQueuePopup') === null) {
+        const trigger = document.getElementById('playlistQueueBtn');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      }
+
+      // Saat menu titik tiga terbuka, sentuhan pada baris lagu hanya menutup menu.
+      // Klik berikutnya yang baru boleh menjalankan pemutaran.
+      if (!clickedPopup && document.getElementById('trackActionMenuPopup')
+          && e.target.closest('[data-track-index]')
+          && !e.target.closest('[data-slot="more-btn"]')) {
+        suppressNextRowPlayOnce = true;
+      }
+    }, true);
+
     let suppressNextDocClick = false;
     document.addEventListener('click', (e) => {
       const playlistMinePopup = document.getElementById('playlistMinePopup');
