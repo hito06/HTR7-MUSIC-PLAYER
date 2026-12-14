@@ -5845,7 +5845,7 @@
     adminPinForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const enteredPin = adminPinInput.value.trim();
-      if (!/^\\d{4,6}$/.test(enteredPin)) { adminPinError.classList.remove('hidden'); return; }
+      if (!/^\d{4,6}$/.test(enteredPin)) { adminPinError.classList.remove('hidden'); return; }
       const submitBtn = adminPinForm.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
       try {
@@ -6558,45 +6558,51 @@
       const track = getEditingTrack();
       if (!track) return;
       const file = croppedEditCoverFile || (adminEditCoverFile.files && adminEditCoverFile.files[0]);
-      if (!file) {
-        showToast('Pilih file cover terlebih dahulu');
-        return;
-      }
-
+      if (!file) { showToast('Pilih file cover terlebih dahulu'); return; }
       const saveCoverBtn = document.getElementById('adminSaveCoverBtn');
       if (saveCoverBtn) saveCoverBtn.disabled = true;
       showToast('Mengunggah cover baru...');
+      const oldCoverUrl = track.customCoverUrl;
+      const oldCloudinaryCoverUrl = track.cloudinaryCoverUrl;
+      const oldCoverVer = track.coverVer;
+      let coverUpload = null;
+      let coverMetadataSaved = false;
       try {
         const trackIdForBackup = track.cloudId || String(track.id || '').replace(/^cloud-/, '');
-        const coverUpload = await uploadMediaFileWithCloudinaryFallback(file, 'covers', null, trackIdForBackup, 'cover');
-        const publicCoverUrl = coverUpload.url;
-        const oldCoverUrl = track.customCoverUrl;
-        track.customCoverUrl = publicCoverUrl;
+        coverUpload = await uploadMediaFileWithCloudinaryFallback(file, 'covers', null, trackIdForBackup, 'cover');
+        track.customCoverUrl = coverUpload.url;
         track.cloudinaryCoverUrl = coverUpload.cloudinaryUrl;
         track.coverVer = String(Date.now());
+        await syncTrackCoverToCloud(track);
+        coverMetadataSaved = true;
         lastCloudTracksFingerprint = '';
         writeCachedTracks(TRACKS);
         adminEditCoverFile.value = '';
         croppedEditCoverFile = null;
-        if (TRACKS[state.currentIndex] === track) {
-          syncVinylCoverIfChanged(track);
-          updateMediaSessionMetadata(track);
-        }
+        if (TRACKS[state.currentIndex] === track) { syncVinylCoverIfChanged(track); updateMediaSessionMetadata(track); }
         renderPlaylistItems(true);
         renderAdminTrackList(true);
-        await syncTrackCoverToCloud(track);
         await loadTracksFromSupabase({ isBackgroundPoll: false });
-        if (oldCoverUrl && oldCoverUrl !== publicCoverUrl) {
-          await deleteMediaFromStorageIfNeeded(oldCoverUrl);
-        }
+        if (oldCoverUrl && oldCoverUrl !== coverUpload.url) await deleteMediaFromStorageIfNeeded(oldCoverUrl);
         showToast('Cover diperbarui di Supabase + Cloudinary');
       } catch (err) {
-        showToast(`Gagal unggah cover: ${err.message || 'Cek Storage'}`);
+        if (coverUpload && !coverMetadataSaved) {
+          track.customCoverUrl = oldCoverUrl;
+          track.cloudinaryCoverUrl = oldCloudinaryCoverUrl;
+          track.coverVer = oldCoverVer;
+          try { await syncTrackCoverToCloud(track); } catch (_) {}
+          try { await mirrorTrackToCloudinary(track.cloudId); } catch (restoreError) { console.warn('Pemulihan cover Cloudinary gagal:', restoreError); }
+          try { await deleteMediaFromStorageIfNeeded(coverUpload.url); } catch (_) {}
+          writeCachedTracks(TRACKS);
+          if (TRACKS[state.currentIndex] === track) { syncVinylCoverIfChanged(track); updateMediaSessionMetadata(track); }
+          renderPlaylistItems(true);
+          renderAdminTrackList(true);
+        }
+        showToast('Gagal memperbarui cover: ' + (err.message || 'Cek Storage'));
       } finally {
         if (saveCoverBtn) saveCoverBtn.disabled = false;
       }
     });
-
     document.getElementById('adminSaveLyricsBtn').addEventListener('click', async () => {
       const track = getEditingTrack();
       if (!track) return;
