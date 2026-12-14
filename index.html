@@ -3461,6 +3461,7 @@
 
       if (nextLiked) showToast('Menyukai lagu ini');
       renderPlaylistItems(false);
+      renderAdminTrackList();
 
       const syncedLikes = await syncTrackLikesToCloud(track, delta);
       if (typeof syncedLikes === 'number' && !Number.isNaN(syncedLikes)) {
@@ -3468,6 +3469,7 @@
         writeCachedTracks(TRACKS);
         if (TRACKS[state.currentIndex] === track) { likeCount.textContent = String(syncedLikes); updateLyricsHeader(track); }
         renderPlaylistItems(false);
+        renderAdminTrackList();
       }
 
       if (nextLiked && typeof syncedLikes === 'number') {
@@ -4915,6 +4917,7 @@
         commentsList.scrollTo({ top: commentsList.scrollHeight, behavior: 'smooth' });
       });
       renderPlaylistItems(false);
+      renderAdminTrackList();
       if (getEditingTrack() === track && !adminEditTrackModal.classList.contains('hidden')) {
         renderAdminEditComments(track);
       }
@@ -4935,6 +4938,7 @@
           if (TRACKS[state.currentIndex] === track) updateLyricsHeader(track);
           renderCommentsModal();
           renderPlaylistItems(false);
+          renderAdminTrackList();
           showToast('Komentar gagal disimpan. Coba lagi.');
         }
       } finally {
@@ -5492,6 +5496,7 @@
           TRACKS.map((t) => (t && t.cloudId ? loadCommentsForTrackFromSupabase(t) : Promise.resolve()))
         );
         renderPlaylistItems(false);
+        renderAdminTrackList();
       } catch (_) {}
     }
 
