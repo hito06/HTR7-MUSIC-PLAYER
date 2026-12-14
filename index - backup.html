@@ -169,9 +169,10 @@
       animation-play-state: paused;
     }
 
+    /* Ukuran piringan tetap sama saat play agar tidak melampaui slipmat. */
     .slipmat-turntable-wrap.is-playing .vinyl-stage {
-      width: min(47vw, 184px);
-      height: min(47vw, 184px);
+      width: min(44vw, 172px);
+      height: min(44vw, 172px);
     }
 
     @media (min-width: 640px) {
@@ -215,6 +216,7 @@
       left: 50%;
       width: 40px;
       height: 40px;
+      box-sizing: border-box;
       border-radius: 50%;
       background: #07050a;
       border: 2px solid rgba(253, 164, 175, 0.85);
@@ -290,8 +292,8 @@
         linear-gradient(148deg, #2e1449 0%, #190c2b 54%, #0c0615 100%);
       border: 1.5px solid rgba(251, 113, 133, 0.58);
       box-shadow:
-        0 18px 34px rgba(0, 0, 0, 0.92),
-        0 8px 18px rgba(225, 29, 72, 0.28),
+        0 6px 10px rgba(0, 0, 0, 0.72),
+        0 2px 5px rgba(225, 29, 72, 0.18),
         0 3px 0 rgba(126, 34, 206, 0.55),
         inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
         inset -2px -2px 8px rgba(0, 0, 0, 0.65);
@@ -300,7 +302,8 @@
       align-items: flex-start;
       justify-content: space-between;
       padding: 12px 14px;
-      transform: perspective(640px) rotateX(1.5deg) rotateY(-2deg) translate3d(0, -1px, 0);
+      /* Tanpa kemiringan: pusat cekungan harus tepat segaris dengan lubang vinyl. */
+      transform: none;
       opacity: 1;
       pointer-events: none;
       -webkit-mask-image: radial-gradient(circle 20px at 100% 50%, transparent 19px, #000 20px);
@@ -1199,47 +1202,31 @@
             <div class="w-10 h-1 rounded-full bg-white/25 hover:bg-rose-400/70 transition-colors"></div>
           </div>
 
-          <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-white/10">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 mb-1.5">
+          <div class="flex flex-col gap-2 pb-2.5 mb-2.5 border-b border-white/10">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
                 <span id="playlistCountBadge" class="inline-block text-[9px] leading-none px-1.5 py-0.5 rounded-md bg-rose-950/90 text-rose-300 border border-rose-500/30 font-semibold">0 Lagu</span>
-                <button id="playlistSortToggleBtn" type="button" title="Ubah urutan: A–Z / Terbaru di-update"
-                        class="glossy-btn px-1.5 py-0.5 rounded-md text-[9px] leading-none font-bold text-rose-200 hover:text-white inline-flex items-center gap-1 shrink-0 transition-all">
-                  <svg class="w-2.5 h-2.5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 6h10"></path>
-                    <path d="M3 12h7"></path>
-                    <path d="M3 18h4"></path>
-                    <path d="M17 4v16"></path>
-                    <path d="m13 16 4 4 4-4"></path>
-                  </svg>
-                  <span id="playlistSortLabel">A–Z</span>
+                <button id="playlistSortToggleBtn" type="button" title="Ubah urutan: A–Z / Terbaru di-update" class="glossy-btn px-1.5 py-0.5 rounded-md text-[9px] leading-none font-bold text-rose-200 hover:text-white inline-flex items-center gap-1 shrink-0 transition-all">
+                  <svg class="w-2.5 h-2.5 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h10"></path><path d="M3 12h7"></path><path d="M3 18h4"></path><path d="M17 4v16"></path><path d="m13 16 4 4 4-4"></path></svg><span id="playlistSortLabel">A–Z</span>
                 </button>
               </div>
-              <div id="playlistTabsScroll" class="playlist-scroll-strip flex items-center gap-1.5 overflow-x-auto pr-1"></div>
-            </div>
-
-            <div class="flex items-center gap-1.5 shrink-0 self-end pb-0.5">
-              <button id="addCustomPlaylistBtn" type="button" title="Buat Daftar Putar Baru"
-                      class="glossy-btn px-2 py-1 rounded-lg text-[10px] font-extrabold text-purple-100 hover:text-white inline-flex items-center gap-1 shrink-0">
-                <span class="text-rose-300 font-black leading-none">+</span>
-                <span>Playlist</span>
-              </button>
-              <button id="playlistShufflePlayBtn" type="button" title="Putar & Acak Lagu"
-                      class="glossy-crimson-btn px-2 py-1 rounded-lg text-[10px] font-extrabold text-white flex items-center gap-1 shrink-0">
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="16 3 21 3 21 8"></polyline>
-                  <line x1="4" y1="20" x2="21" y2="3"></line>
-                  <polyline points="21 16 21 21 16 21"></polyline>
-                  <line x1="15" y1="15" x2="21" y2="21"></line>
-                  <line x1="4" y1="4" x2="9" y2="9"></line>
-                </svg>
-                <span>Acak</span>
-              </button>
               <button id="closePlaylistBtn" type="button" class="glossy-btn p-1.5 rounded-xl text-rose-200 hover:text-white shrink-0" aria-label="Tutup Playlist">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-x-auto">
+                <button id="playlistAllSongsBtn" type="button" class="tab-glossy tab-all-songs px-2.5 py-1 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-1.5 shrink-0"><span>🎵</span><span>Semua Lagu</span></button>
+                <button id="playlistMineBtn" type="button" class="tab-glossy tab-custom-playlist px-2.5 py-1 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-1.5 shrink-0" aria-haspopup="menu" aria-expanded="false"><span>▦</span><span>Playlist Saya</span><span class="text-[9px] opacity-75">▾</span></button>
+              </div>
+              <button id="playlistQueueBtn" type="button" title="Lihat antrean lagu" aria-haspopup="dialog" aria-expanded="false" class="glossy-btn relative px-2.5 py-1 rounded-xl text-xs font-extrabold text-rose-100 inline-flex items-center gap-1.5 shrink-0">
+                <svg class="w-4 h-4 text-rose-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11"></path><path d="M4 12h11"></path><path d="M4 18h7"></path><path d="m17 15 3 3-3 3"></path></svg><span>Queue</span><span id="playlistQueueCount" class="text-[9px] min-w-[15px] text-center rounded-full px-1 bg-rose-600/80 text-white">0</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="addCustomPlaylistBtn" type="button" title="Buat Playlist Baru" class="glossy-btn px-2 py-1 rounded-lg text-[10px] font-extrabold text-purple-100 hover:text-white inline-flex items-center gap-1 shrink-0"><span class="text-rose-300 font-black leading-none">+</span><span>Playlist Baru</span></button>
+              <button id="playlistShufflePlayBtn" type="button" title="Putar & Acak Lagu" class="glossy-crimson-btn px-2 py-1 rounded-lg text-[10px] font-extrabold text-white flex items-center gap-1 shrink-0">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg><span>Acak</span>
               </button>
             </div>
           </div>
@@ -1442,7 +1429,7 @@
       <div class="flex items-center justify-between pb-2 border-b border-white/10">
         <div>
           <p class="text-[10px] uppercase tracking-widest text-purple-300 font-bold">Penyimpanan Lokal</p>
-          <h3 class="text-base font-extrabold text-white mt-0.5">Daftar Putar Baru</h3>
+          <h3 class="text-base font-extrabold text-white mt-0.5">Playlist Baru</h3>
         </div>
         <button id="closeCreatePlaylistBtn" type="button" class="glossy-btn p-2 rounded-xl text-rose-200 hover:text-white" aria-label="Tutup Modal Daftar Putar">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
@@ -1836,7 +1823,6 @@
     const PLAYER_SESSION_STORAGE_KEY = 'htr7_player_session_v1';
     const TRACKS_CACHE_STORAGE_KEY = 'htr7_tracks_cache_v1';
     const CUSTOM_PLAYLISTS_STORAGE_KEY = 'htr7_custom_playlists_v1';
-    const DEFAULT_ADMIN_PIN = '7777';
     const RANDOM_PLAYLIST_ICONS = ['🎧', '💿', '✨', '🔥', '🌙'];
 
     // ==================== AUDIO & MEDIA SESSION STATE ====================
@@ -1870,19 +1856,13 @@
     }
 
     function loadSavedAdminPin() {
-      try {
-        const saved = localStorage.getItem(ADMIN_PIN_STORAGE_KEY);
-        if (saved && /^\d{4,6}$/.test(saved.trim())) return saved.trim();
-      } catch (_) {}
-      return DEFAULT_ADMIN_PIN;
+      try { localStorage.removeItem(ADMIN_PIN_STORAGE_KEY); } catch (_) {}
+      return '';
     }
 
-    function saveAdminPinToStorage(pinCode) {
-      try {
-        localStorage.setItem(ADMIN_PIN_STORAGE_KEY, String(pinCode));
-      } catch (_) {}
+    function saveAdminPinToStorage() {
+      try { localStorage.removeItem(ADMIN_PIN_STORAGE_KEY); } catch (_) {}
     }
-
     function buildSupabaseHeaders(extraHeaders = {}) {
       const headers = { apikey: SUPABASE_KEY, ...extraHeaders };
       if (SUPABASE_KEY && !SUPABASE_KEY.startsWith('sb_publishable_')) {
@@ -1892,48 +1872,24 @@
     }
 
     async function loadAdminPinFromSupabase() {
-      if (!SUPABASE_URL || !SUPABASE_KEY) return;
-      try {
-        const res = await fetch(`${CLOUD_API_ENDPOINT}/app_settings?key=eq.admin_pin&select=value&limit=1`, {
-          cache: 'no-store',
-          headers: buildSupabaseHeaders()
-        });
-        if (!res.ok) return;
-        const rows = await res.json().catch(() => []);
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].value) {
-          const cloudPin = String(rows[0].value).trim();
-          if (/^\d{4,6}$/.test(cloudPin)) {
-            state.adminPinCode = cloudPin;
-            saveAdminPinToStorage(cloudPin);
-          }
-        }
-      } catch (err) {
-        console.warn('Gagal memuat PIN dari Supabase:', err);
-      }
+      // PIN tidak lagi dibaca dari REST publik. Verifikasi dilakukan di Edge Function.
+      state.adminPinCode = '';
     }
 
     async function saveAdminPinToSupabase(pinCode) {
-      if (!SUPABASE_URL || !SUPABASE_KEY) return false;
+      if (!SUPABASE_URL || !SUPABASE_KEY || !state.adminPinCode) return false;
       try {
-        const res = await fetch(`${CLOUD_API_ENDPOINT}/app_settings`, {
+        const res = await fetch(SUPABASE_URL + '/functions/v1/admin-pin', {
           method: 'POST',
-          headers: buildSupabaseHeaders({
-            'Content-Type': 'application/json',
-            Prefer: 'resolution=merge-duplicates,return=minimal'
-          }),
-          body: JSON.stringify([{
-            key: 'admin_pin',
-            value: String(pinCode),
-            updated_at: new Date().toISOString()
-          }])
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, 'x-admin-pin': String(state.adminPinCode) },
+          body: JSON.stringify({ action: 'update', new_pin: String(pinCode) })
         });
         return res.ok;
       } catch (err) {
-        console.warn('Gagal menyimpan PIN ke Supabase:', err);
+        console.warn('Gagal menyimpan PIN admin:', err);
         return false;
       }
     }
-
     const TRACKS = [];
     const recentlyDeletedCommentIds = new Set();
     const recentlyDeletedCommentSignatures = new Set();
@@ -1964,9 +1920,11 @@
           artist: t.artist || 'unknown',
           uploadedAt: t.uploadedAt || new Date().toISOString(),
           audioUrl: t.audioUrl || null,
+          cloudinaryAudioUrl: t.cloudinaryAudioUrl || null,
           duration: Number(t.duration) > 0 ? Number(t.duration) : 0,
           likes: Math.max(0, Number(t.likes) || 0),
           customCoverUrl: t.customCoverUrl || null,
+          cloudinaryCoverUrl: t.cloudinaryCoverUrl || null,
           lyrics: Array.isArray(t.lyrics) ? t.lyrics : []
         }));
         localStorage.setItem(TRACKS_CACHE_STORAGE_KEY, JSON.stringify(slim));
@@ -2183,7 +2141,7 @@
       const tKey = getTrackKey(track);
       picker.innerHTML = `
         <div class="px-2 py-1 border-b border-white/10">
-          <p class="text-[9px] uppercase tracking-wider text-purple-300/80 font-bold">Pilih Daftar Putar</p>
+          <p class="text-[9px] uppercase tracking-wider text-purple-300/80 font-bold">Pilih Playlist</p>
         </div>
         ${state.customPlaylists.map((pl) => {
           const isInPl = Array.isArray(pl.trackKeys) && pl.trackKeys.includes(tKey);
@@ -2293,8 +2251,16 @@
       });
     }
 
+    let activeAudioBackupTrackKey = null;
+    const attemptedAudioBackupTrackKeys = new Set();
+
+    function getTrackPlaybackUrl(track) {
+      // Audio playback selalu memakai Cloudinary; Supabase hanya menyimpan salinan.
+      return track && track.cloudinaryAudioUrl ? track.cloudinaryAudioUrl : null;
+    }
+
     function isRealAudioTrack(track) {
-      return Boolean(track && track.audioUrl);
+      return Boolean(track && track.cloudinaryAudioUrl);
     }
 
     function getAdjacentPreloadTrack() {
@@ -2310,11 +2276,13 @@
       try {
         const nextTrack = getAdjacentPreloadTrack();
         if (!nextTrack || !isRealAudioTrack(nextTrack)) return;
+        const preloadUrl = getTrackPlaybackUrl(nextTrack);
+        if (!preloadUrl) return;
         const key = String(nextTrack.cloudId || nextTrack.id);
         if (preloadedAudioMap.has(key)) return;
-        preloadedAudioMap.set(key, nextTrack.audioUrl);
-        if (preloadAudioElement.src !== nextTrack.audioUrl) {
-          preloadAudioElement.src = nextTrack.audioUrl;
+        preloadedAudioMap.set(key, preloadUrl);
+        if (preloadAudioElement.src !== preloadUrl) {
+          preloadAudioElement.src = preloadUrl;
           preloadAudioElement.load();
         }
       } catch (_) {}
@@ -2413,21 +2381,22 @@
 
         if (isRealAudioTrack(track)) {
           stopSynthLoop();
-          const urlChanged = activeAudioSourceTrackId !== track.id || htmlAudioPlayer.src !== track.audioUrl;
+          const playbackUrl = getTrackPlaybackUrl(track);
+          const urlChanged = activeAudioSourceTrackId !== track.id || htmlAudioPlayer.src !== playbackUrl;
           if (urlChanged) {
             htmlAudioPlayer.pause();
-            if (isSameOriginOrBlobUrl(track.audioUrl)) {
+            if (isSameOriginOrBlobUrl(playbackUrl)) {
               htmlAudioPlayer.crossOrigin = 'anonymous';
             } else {
               htmlAudioPlayer.removeAttribute('crossorigin');
             }
-            htmlAudioPlayer.src = track.audioUrl;
+            htmlAudioPlayer.src = playbackUrl;
             htmlAudioPlayer.load();
             activeAudioSourceTrackId = track.id;
             try { htmlAudioPlayer.currentTime = 0; } catch (_) {}
           }
 
-          connectHtmlAudioToGraph(isSameOriginOrBlobUrl(track.audioUrl));
+          connectHtmlAudioToGraph(isSameOriginOrBlobUrl(playbackUrl));
 
           const startPlaybackNow = () => {
             if (switchToken !== trackSwitchSeq || !state.isPlaying) return;
@@ -2540,8 +2509,11 @@
           navigator.mediaSession.metadata = null;
           return;
         }
-        const artworkList = track.customCoverUrl
-          ? [{ src: track.customCoverUrl, sizes: '512x512', type: 'image/jpeg' }]
+        const artworkUrl = (typeof track.customCoverUrl === 'string' && track.customCoverUrl.startsWith('blob:'))
+          ? track.customCoverUrl
+          : track.cloudinaryCoverUrl;
+        const artworkList = artworkUrl
+          ? [{ src: artworkUrl, sizes: '512x512', type: 'image/jpeg' }]
           : [];
         navigator.mediaSession.metadata = new MediaMetadata({
           title: track.title || 'Untitled',
@@ -2630,7 +2602,6 @@
     const closePlaylistBtn = document.getElementById('closePlaylistBtn');
     const playlistSheet = document.getElementById('playlistSheet');
     const playlistDragHandle = document.getElementById('playlistDragHandle');
-    const playlistTabsScroll = document.getElementById('playlistTabsScroll');
     const playlistItemsContainer = document.getElementById('playlistItemsContainer');
     const playlistCountBadge = document.getElementById('playlistCountBadge');
     const playlistSortToggleBtn = document.getElementById('playlistSortToggleBtn');
@@ -2738,10 +2709,14 @@
     }
 
     function generateCoverSVG(track) {
-      if (track && track.customCoverUrl) {
-        const sep = track.customCoverUrl.includes('?') ? '&' : '?';
+      const localPreviewUrl = track && typeof track.customCoverUrl === 'string' && track.customCoverUrl.startsWith('blob:')
+        ? track.customCoverUrl
+        : null;
+      const displayCoverUrl = localPreviewUrl || (track && track.cloudinaryCoverUrl ? track.cloudinaryCoverUrl : null);
+      if (displayCoverUrl) {
+        const sep = displayCoverUrl.includes('?') ? '&' : '?';
         const ver = track.coverVer ? `${sep}v=${encodeURIComponent(track.coverVer)}` : '';
-        return `<img src="${escapeHtml(track.customCoverUrl + ver)}" alt="${escapeHtml(track.title)}" class="w-full h-full object-cover" />`;
+        return `<img src="${escapeHtml(displayCoverUrl + ver)}" alt="${escapeHtml(track.title)}" class="w-full h-full object-cover" />`;
       }
       const palette = (track && Array.isArray(track.palette) && track.palette.length >= 3)
         ? track.palette
@@ -2914,18 +2889,24 @@
       state.currentTime = 0;
       lastBgTickMs = performance.now();
       const track = TRACKS[state.currentIndex];
+      activeAudioBackupTrackKey = null;
+      attemptedAudioBackupTrackKeys.delete(getTrackKey(track));
+      if (track && track.cloudinaryAudioUrl) {
+        activeAudioBackupTrackKey = getTrackKey(track);
+      }
+      const trackPlaybackUrl = getTrackPlaybackUrl(track);
 
       htmlAudioPlayer.pause();
       if (isRealAudioTrack(track)) {
-        if (activeAudioSourceTrackId !== track.id || htmlAudioPlayer.src !== track.audioUrl) {
+        if (activeAudioSourceTrackId !== track.id || htmlAudioPlayer.src !== trackPlaybackUrl) {
           webAudioCorsBlockedForCurrentSrc = false;
-          if (isSameOriginOrBlobUrl(track.audioUrl)) {
+          if (isSameOriginOrBlobUrl(trackPlaybackUrl)) {
             htmlAudioPlayer.crossOrigin = 'anonymous';
           } else {
             htmlAudioPlayer.removeAttribute('crossorigin');
           }
           htmlAudioPlayer.preload = 'auto';
-          htmlAudioPlayer.src = track.audioUrl;
+          htmlAudioPlayer.src = trackPlaybackUrl;
           htmlAudioPlayer.load();
           activeAudioSourceTrackId = track.id;
         }
@@ -3278,6 +3259,92 @@
       syncLyricsToTime(state.currentTime);
     });
 
+    document.addEventListener('error', (event) => {
+      const image = event.target;
+      if (!image || image.tagName !== 'IMG' || !image.dataset.backupSrc || image.dataset.backupUsed === 'true') return;
+      image.dataset.backupUsed = 'true';
+      image.src = image.dataset.backupSrc;
+    }, true);
+
+    function handleHtmlAudioError() {
+      const track = TRACKS[state.currentIndex];
+      if (!track || !isRealAudioTrack(track) || activeAudioSourceTrackId !== track.id) return;
+      const trackKey = getTrackKey(track);
+
+      if (activeAudioBackupTrackKey === trackKey) {
+        if (state.isPlaying) setPlayingState(false);
+        savePlayerSession(true);
+        showToast('File cadangan Cloudinary juga gagal dimuat.');
+        return;
+      }
+
+      const backupUrl = track.cloudinaryAudioUrl;
+      if (!backupUrl || attemptedAudioBackupTrackKeys.has(trackKey)) {
+        if (state.isPlaying) setPlayingState(false);
+        savePlayerSession(true);
+        showToast('Lagu gagal dimuat dari server utama.');
+        return;
+      }
+
+      const resumeAt = Math.max(0, Number(htmlAudioPlayer.currentTime) || Number(state.currentTime) || 0);
+      const switchToken = trackSwitchSeq;
+      attemptedAudioBackupTrackKeys.add(trackKey);
+      activeAudioBackupTrackKey = trackKey;
+      htmlAudioPlayer.pause();
+      htmlAudioPlayer.removeAttribute('crossorigin');
+      htmlAudioPlayer.src = backupUrl;
+      htmlAudioPlayer.load();
+      state.currentTime = resumeAt;
+      seekSlider.value = resumeAt;
+      currentTimeLabel.textContent = formatTime(resumeAt);
+      syncLyricsToTime(resumeAt);
+      savePlayerSession(true);
+      showToast('Server utama gagal mengirim lagu. Beralih ke Cloudinary...');
+
+      let restored = false;
+      const restoreFromBackup = () => {
+        if (restored) return;
+        restored = true;
+        htmlAudioPlayer.removeEventListener('loadedmetadata', restoreFromBackup);
+        htmlAudioPlayer.removeEventListener('canplay', restoreFromBackup);
+        if (switchToken !== trackSwitchSeq || getTrackKey(TRACKS[state.currentIndex]) !== trackKey) return;
+
+        const duration = htmlAudioPlayer.duration;
+        const safeTime = Number.isFinite(duration) && duration > 0
+          ? Math.min(resumeAt, Math.max(0, duration - 0.25))
+          : resumeAt;
+        try { htmlAudioPlayer.currentTime = safeTime; } catch (_) {}
+        state.currentTime = safeTime;
+        seekSlider.value = safeTime;
+        currentTimeLabel.textContent = formatTime(safeTime);
+        syncLyricsToTime(safeTime);
+
+        if (state.isPlaying) {
+          const playPromise = htmlAudioPlayer.play();
+          if (playPromise && typeof playPromise.then === 'function') {
+            playPromise.then(() => {
+              if (switchToken === trackSwitchSeq) showToast('Lagu dilanjutkan dari Cloudinary.');
+            }).catch(() => {
+              if (switchToken !== trackSwitchSeq) return;
+              setPlayingState(false);
+              showToast('Cadangan Cloudinary siap, tekan Play untuk melanjutkan.');
+            });
+          } else {
+            showToast('Lagu dilanjutkan dari Cloudinary.');
+          }
+        } else {
+          htmlAudioPlayer.pause();
+          showToast('Cadangan Cloudinary siap digunakan.');
+        }
+        savePlayerSession(true);
+      };
+
+      htmlAudioPlayer.addEventListener('loadedmetadata', restoreFromBackup, { once: true });
+      htmlAudioPlayer.addEventListener('canplay', restoreFromBackup, { once: true });
+    }
+
+    htmlAudioPlayer.addEventListener('error', handleHtmlAudioError);
+
     htmlAudioPlayer.addEventListener('loadedmetadata', () => {
       const track = TRACKS[state.currentIndex];
       if (!track || !isRealAudioTrack(track)) return;
@@ -3363,6 +3430,7 @@
 
       if (nextLiked) showToast('Menyukai lagu ini');
       renderPlaylistItems(false);
+      renderAdminTrackList();
 
       const syncedLikes = await syncTrackLikesToCloud(track, delta);
       if (typeof syncedLikes === 'number' && !Number.isNaN(syncedLikes)) {
@@ -3370,6 +3438,7 @@
         writeCachedTracks(TRACKS);
         if (TRACKS[state.currentIndex] === track) { likeCount.textContent = String(syncedLikes); updateLyricsHeader(track); }
         renderPlaylistItems(false);
+        renderAdminTrackList();
       }
 
       if (nextLiked && typeof syncedLikes === 'number') {
@@ -3492,42 +3561,133 @@
       window.visualViewport.addEventListener('resize', syncLyricsOverlayLayout, { passive: true });
     }
 
-    function renderPlaylistTabs() {
-      if (!playlistTabsScroll) return;
-      playlistTabsScroll.innerHTML = '';
+    function closePlaylistQueuePopup() {
+      const popup = document.getElementById('playlistQueuePopup');
+      if (popup) popup.remove();
+      const trigger = document.getElementById('playlistQueueBtn');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
 
-      const allBtn = document.createElement('button');
-      allBtn.type = 'button';
-      allBtn.className = `tab-glossy tab-all-songs px-2.5 py-1 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-1.5 shrink-0 ${
-        state.activePlaylistTab === 'all' ? 'is-active' : 'opacity-75 hover:opacity-100'
-      }`;
-      allBtn.innerHTML = `<span>🎵</span><span>Semua Lagu</span>`;
-      allBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        state.activePlaylistTab = 'all';
-        lastPlaylistRenderSignature = '';
-        renderPlaylistTabs();
-        renderPlaylistItems(true);
+    function renderPlaylistQueueBadge() {
+      const badge = document.getElementById('playlistQueueCount');
+      if (badge) badge.textContent = String(state.playNextQueue.length + state.queuedTracks.length);
+    }
+
+    function openPlaylistQueuePopup() {
+      closePlaylistQueuePopup();
+      const trigger = document.getElementById('playlistQueueBtn');
+      if (!trigger) return;
+      const popup = document.createElement('div');
+      popup.id = 'playlistQueuePopup';
+      popup.setAttribute('role', 'dialog');
+      popup.setAttribute('aria-label', 'Antrean lagu');
+      popup.className = 'fixed z-[77] w-64 max-w-[calc(100vw-24px)] max-h-[min(55vh,360px)] overflow-y-auto custom-scroll glossy-panel rounded-2xl p-2 border border-rose-400/35 shadow-2xl';
+      const items = [
+        ...state.playNextQueue.map((track, index) => ({ track, type: 'next', index, label: 'Putar setelah lagu ini' })),
+        ...state.queuedTracks.map((track, index) => ({ track, type: 'queue', index, label: 'Antrean berikutnya' }))
+      ];
+      popup.innerHTML = '<div class="px-2 py-1.5 border-b border-white/10 mb-1"><p class="text-[10px] uppercase tracking-wider text-rose-200 font-extrabold">Antrean Lagu</p></div>' +
+        (items.length ? items.map((item, order) => '<div class="flex items-center gap-2 px-2 py-2 rounded-xl hover:bg-white/5">' +
+          '<span class="text-[10px] text-rose-300 w-4 shrink-0">' + (order + 1) + '.</span>' +
+          '<span class="min-w-0 flex-1"><span class="block truncate text-[11px] font-bold text-white">' + escapeHtml(item.track.title || 'Untitled') + '</span><span class="block truncate text-[9px] text-purple-200/60">' + escapeHtml(item.track.artist || 'unknown') + ' · ' + item.label + '</span></span>' +
+          '<button type="button" data-remove-queue-type="' + item.type + '" data-remove-queue-index="' + item.index + '" class="glossy-btn w-7 h-7 rounded-lg text-rose-300 text-sm shrink-0" aria-label="Hapus dari antrean">×</button></div>').join('') : '<p class="text-[11px] text-purple-200/65 text-center py-5">Belum ada lagu dalam antrean.</p>');
+      document.body.appendChild(popup);
+      const rect = trigger.getBoundingClientRect();
+      const pRect = popup.getBoundingClientRect();
+      popup.style.left = Math.max(12, Math.min(window.innerWidth - pRect.width - 12, rect.right - pRect.width)) + 'px';
+      popup.style.top = Math.max(12, Math.min(window.innerHeight - pRect.height - 12, rect.bottom + 8)) + 'px';
+      trigger.setAttribute('aria-expanded', 'true');
+      popup.querySelectorAll('[data-remove-queue-type]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
+          const list = button.dataset.removeQueueType === 'next' ? state.playNextQueue : state.queuedTracks;
+          const index = Number(button.dataset.removeQueueIndex);
+          if (Number.isInteger(index) && index >= 0) list.splice(index, 1);
+          lastPlaylistRenderSignature = '';
+          renderPlaylistQueueBadge();
+          renderPlaylistItems(true);
+          openPlaylistQueuePopup();
+        });
       });
-      playlistTabsScroll.appendChild(allBtn);
+    }
 
-      state.customPlaylists.forEach((pl) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isSelected = state.activePlaylistTab === pl.id;
-        btn.className = `tab-glossy tab-custom-playlist px-2.5 py-1 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-1.5 shrink-0 ${
-          isSelected ? 'is-active' : 'opacity-75 hover:opacity-100'
-        }`;
-        btn.innerHTML = `<span>${escapeHtml(pl.icon || '🎧')}</span><span>${escapeHtml(pl.name)}</span>`;
+    function closePlaylistMinePopup() {
+      const popup = document.getElementById('playlistMinePopup');
+      if (popup) popup.remove();
+      const trigger = document.getElementById('playlistMineBtn');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function openPlaylistMinePopup() {
+      closePlaylistMinePopup();
+      const trigger = document.getElementById('playlistMineBtn');
+      if (!trigger) return;
+
+      const popup = document.createElement('div');
+      popup.id = 'playlistMinePopup';
+      popup.setAttribute('role', 'menu');
+      popup.className = 'fixed z-[76] w-56 max-w-[calc(100vw-24px)] max-h-[min(55vh,360px)] overflow-y-auto custom-scroll glossy-panel rounded-2xl p-2 border border-purple-400/35 shadow-2xl space-y-1';
+      const iconTones = [
+        { bg: 'rgba(244,63,94,.18)', color: '#fda4af', border: 'rgba(251,113,133,.35)' },
+        { bg: 'rgba(168,85,247,.18)', color: '#d8b4fe', border: 'rgba(192,132,252,.35)' },
+        { bg: 'rgba(14,165,233,.16)', color: '#7dd3fc', border: 'rgba(56,189,248,.32)' },
+        { bg: 'rgba(16,185,129,.16)', color: '#6ee7b7', border: 'rgba(52,211,153,.32)' },
+        { bg: 'rgba(245,158,11,.16)', color: '#fcd34d', border: 'rgba(251,191,36,.32)' }
+      ];
+
+      popup.innerHTML = state.customPlaylists.length
+        ? `<div class="px-2 py-1 border-b border-white/10 mb-1"><p class="text-[9px] uppercase tracking-wider text-purple-300/80 font-bold">Playlist Saya</p></div>
+          ${state.customPlaylists.map((pl, index) => {
+            const tone = iconTones[index % iconTones.length];
+            const selected = state.activePlaylistTab === pl.id;
+            const count = Array.isArray(pl.trackKeys) ? pl.trackKeys.length : 0;
+            return `<button type="button" role="menuitem" data-open-pl-id="${escapeHtml(pl.id)}"
+              class="w-full flex items-center gap-2 px-2 py-2 rounded-xl text-left hover:bg-white/10 transition-colors ${selected ? 'bg-white/10' : ''}">
+              <span class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 border"
+                style="background:${tone.bg};color:${tone.color};border-color:${tone.border}">${escapeHtml(pl.icon || '🎧')}</span>
+              <span class="min-w-0 flex-1"><span class="block truncate text-[11px] font-bold text-white">${escapeHtml(pl.name)}</span>
+                <span class="block text-[9px] text-purple-200/60">${count} Lagu</span></span>
+              ${selected ? '<span class="text-rose-300 text-xs">✓</span>' : ''}
+            </button>`;
+          }).join('')}`
+        : '<p class="text-[11px] text-purple-200/65 text-center py-4">Belum ada playlist. Buat playlist baru untuk mulai.</p>';
+
+      document.body.appendChild(popup);
+      const rect = trigger.getBoundingClientRect();
+      const pRect = popup.getBoundingClientRect();
+      const left = Math.max(12, Math.min(window.innerWidth - pRect.width - 12, rect.left));
+      const top = Math.max(12, Math.min(window.innerHeight - pRect.height - 12, rect.bottom + 8));
+      popup.style.left = `${left}px`;
+      popup.style.top = `${top}px`;
+      trigger.setAttribute('aria-expanded', 'true');
+
+      popup.querySelectorAll('[data-open-pl-id]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          state.activePlaylistTab = pl.id;
+          const plId = btn.dataset.openPlId;
+          if (!state.customPlaylists.some((pl) => pl.id === plId)) return;
+          state.activePlaylistTab = plId;
           lastPlaylistRenderSignature = '';
+          closePlaylistMinePopup();
           renderPlaylistTabs();
           renderPlaylistItems(true);
         });
-        playlistTabsScroll.appendChild(btn);
       });
+    }
+
+    function renderPlaylistTabs() {
+      const allBtn = document.getElementById('playlistAllSongsBtn');
+      const mineBtn = document.getElementById('playlistMineBtn');
+      if (!allBtn || !mineBtn) return;
+
+      allBtn.classList.toggle('is-active', state.activePlaylistTab === 'all');
+      allBtn.classList.toggle('opacity-75', state.activePlaylistTab !== 'all');
+      allBtn.classList.toggle('hover:opacity-100', state.activePlaylistTab !== 'all');
+      mineBtn.classList.toggle('is-active', state.customPlaylists.some((pl) => pl.id === state.activePlaylistTab));
+      mineBtn.classList.toggle('opacity-75', !state.customPlaylists.some((pl) => pl.id === state.activePlaylistTab));
+      mineBtn.classList.toggle('hover:opacity-100', !state.customPlaylists.some((pl) => pl.id === state.activePlaylistTab));
+      const active = state.customPlaylists.find((pl) => pl.id === state.activePlaylistTab);
+      mineBtn.title = active ? `Playlist Saya: ${active.name}` : 'Lihat semua playlist saya';
     }
 
     function computePlaylistSignature() {
@@ -3560,6 +3720,7 @@
     }
 
     function renderPlaylistItems(force = false) {
+      renderPlaylistQueueBadge();
       const displayedTracks = getDisplayedTracks();
       playlistCountBadge.textContent = `${displayedTracks.length} Lagu`;
 
@@ -3594,7 +3755,9 @@
         const isActive = globalIdx === state.currentIndex;
         const showNewBadge = isTrackNew(track.uploadedAt);
         const rowKey = String(track.cloudId || track.id || globalIdx);
-        const currentCoverUrl = track.customCoverUrl || '';
+        const currentCoverUrl = (typeof track.customCoverUrl === 'string' && track.customCoverUrl.startsWith('blob:'))
+          ? track.customCoverUrl
+          : (track.cloudinaryCoverUrl || '');
 
         let item = existingRowMap.get(rowKey);
         if (!item) {
@@ -3645,7 +3808,7 @@
             </div>
             <span data-slot="duration" class="text-[10px] font-mono shrink-0">0:00</span>
             <button type="button" data-slot="more-btn" title="Opsi lagu"
-                    class="w-5 h-6 -mr-1 rounded-md hover:bg-white/10 text-rose-200/75 hover:text-white flex items-center justify-center shrink-0 text-xs leading-none">
+                    class="w-6 h-7 -mr-1 rounded-md hover:bg-white/10 text-rose-200/75 hover:text-white flex items-center justify-center shrink-0 text-sm leading-none">
               ⋮
             </button>
           `;
@@ -3735,7 +3898,7 @@
 
         const moreBtnEl = item.querySelector('[data-slot="more-btn"]');
         if (moreBtnEl) {
-          moreBtnEl.className = 'w-5 h-6 -mr-1 rounded-md text-rose-200/75 flex items-center justify-center shrink-0 text-xs leading-none transition-none focus:outline-none';
+          moreBtnEl.className = 'w-6 h-7 -mr-1 rounded-md text-rose-200/75 flex items-center justify-center shrink-0 text-sm leading-none transition-none focus:outline-none';
         }
 
         const coverBox = item.querySelector('[data-slot="cover-box"]');
@@ -3989,11 +4152,6 @@
 
       renderPlaylistTabs();
       renderPlaylistItems(true);
-      if (playlistTabsScroll) {
-        requestAnimationFrame(() => {
-          playlistTabsScroll.scrollLeft = playlistTabsScroll.scrollWidth;
-        });
-      }
       showToast(
         addedTrackTitle
           ? `"${addedTrackTitle}" masuk ke "${name}"`
@@ -4029,8 +4187,84 @@
       togglePlaylist(false);
     });
 
+    const playlistMineBtn = document.getElementById('playlistMineBtn');
+    if (playlistMineBtn) {
+      playlistMineBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const popup = document.getElementById('playlistMinePopup');
+        if (popup) closePlaylistMinePopup();
+        else openPlaylistMinePopup();
+      });
+    }
+
+    const playlistAllSongsBtn = document.getElementById('playlistAllSongsBtn');
+    if (playlistAllSongsBtn) {
+      playlistAllSongsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closePlaylistMinePopup();
+        state.activePlaylistTab = 'all';
+        lastPlaylistRenderSignature = '';
+        renderPlaylistTabs();
+        renderPlaylistItems(true);
+      });
+    }
+
+    const playlistQueueBtn = document.getElementById('playlistQueueBtn');
+    if (playlistQueueBtn) {
+      playlistQueueBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (document.getElementById('playlistQueuePopup')) closePlaylistQueuePopup();
+        else openPlaylistQueuePopup();
+      });
+    }
+
+    // Tutup pop-up melayang pada fase capture agar selalu terjadi sebelum aksi tombol/baris dijalankan.
+    document.addEventListener('click', (e) => {
+      const popupSelectors = [
+        '#playlistMinePopup',
+        '#playlistQueuePopup',
+        '#trackActionMenuPopup',
+        '#playlistPickerPopup'
+      ];
+      const hadDismissiblePopup = popupSelectors.some((selector) => Boolean(document.querySelector(selector)));
+      const clickedPopup = popupSelectors.find((selector) => {
+        const popup = document.querySelector(selector);
+        return popup && popup.contains(e.target);
+      });
+
+      popupSelectors.forEach((selector) => {
+        if (selector === clickedPopup) return;
+        const popup = document.querySelector(selector);
+        if (popup) popup.remove();
+      });
+
+      if (document.getElementById('playlistMinePopup') === null) {
+        const trigger = document.getElementById('playlistMineBtn');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      }
+      if (document.getElementById('playlistQueuePopup') === null) {
+        const trigger = document.getElementById('playlistQueueBtn');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      }
+
+      // Saat pop-up apa pun terbuka, sentuhan pada area baris lagu hanya menutup pop-up.
+      // Tombol di dalam baris (like, komentar, titik tiga) tetap menjalankan fungsinya.
+      // Klik berikutnya pada area lagu yang baru boleh menjalankan pemutaran.
+      if (!clickedPopup && hadDismissiblePopup
+          && e.target.closest('[data-track-index]')
+          && !e.target.closest('button')) {
+        suppressNextRowPlayOnce = true;
+      }
+    }, true);
+
     let suppressNextDocClick = false;
     document.addEventListener('click', (e) => {
+      const playlistMinePopup = document.getElementById('playlistMinePopup');
+      if (playlistMinePopup && !playlistMinePopup.contains(e.target) && !e.target.closest('#playlistMineBtn')) {
+        closePlaylistMinePopup();
+      }
+      const playlistQueuePopup = document.getElementById('playlistQueuePopup');
+      if (playlistQueuePopup && !playlistQueuePopup.contains(e.target) && !e.target.closest('#playlistQueueBtn')) closePlaylistQueuePopup();
       const menuEl = document.getElementById('trackActionMenuPopup');
       if (menuEl && !menuEl.contains(e.target) && !e.target.closest('[data-slot="more-btn"]')) {
         dismissOpenActionMenuFromUserClick();
@@ -4049,6 +4283,8 @@
       if (!createPlaylistModal.classList.contains('hidden') || createPlaylistModal.contains(e.target)) return;
       if (menuEl && menuEl.contains(e.target)) return;
       if (pickerEl && pickerEl.contains(e.target)) return;
+      if (playlistMinePopup && playlistMinePopup.contains(e.target)) return;
+      if (playlistQueuePopup && playlistQueuePopup.contains(e.target)) return;
 
       const clickedInsideSheet = playlistSheet.contains(e.target);
       const clickedOpenBtn = openPlaylistBtn.contains(e.target);
@@ -4689,6 +4925,7 @@
         commentsList.scrollTo({ top: commentsList.scrollHeight, behavior: 'smooth' });
       });
       renderPlaylistItems(false);
+      renderAdminTrackList();
       if (getEditingTrack() === track && !adminEditTrackModal.classList.contains('hidden')) {
         renderAdminEditComments(track);
       }
@@ -4709,6 +4946,7 @@
           if (TRACKS[state.currentIndex] === track) updateLyricsHeader(track);
           renderCommentsModal();
           renderPlaylistItems(false);
+          renderAdminTrackList();
           showToast('Komentar gagal disimpan. Coba lagi.');
         }
       } finally {
@@ -4829,22 +5067,153 @@
       });
     }
 
-    async function insertTrackToSupabase(payload) {
-      const res = await fetch(`${CLOUD_API_ENDPOINT}/tracks`, {
+    async function requestCloudinaryUploadSignature(trackId, mediaKind) {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/cloudinary-sign-upload`, {
         method: 'POST',
-        headers: buildSupabaseHeaders({
+        headers: {
           'Content-Type': 'application/json',
-          Prefer: 'return=representation'
-        }),
-        body: JSON.stringify([payload])
+          apikey: SUPABASE_KEY,
+          'x-admin-pin': String(state.adminPinCode || '')
+        },
+        body: JSON.stringify({ track_id: trackId, media_kind: mediaKind })
       });
-      if (!res.ok) {
-        const errText = await res.text().catch(() => '');
-        throw new Error(errText || `HTTP ${res.status}`);
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.signature) {
+        throw new Error(payload.error || `Gagal meminta izin unggah Cloudinary (HTTP ${response.status})`);
       }
-      const rows = await res.json().catch(() => []);
-      return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+      return payload;
     }
+
+    async function uploadFileDirectToCloudinary(file, trackId, mediaKind, onProgress) {
+      const signature = await requestCloudinaryUploadSignature(trackId, mediaKind);
+      return new Promise((resolve, reject) => {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('public_id', signature.public_id);
+        form.append('timestamp', String(signature.timestamp));
+        form.append('overwrite', String(signature.overwrite || 'true'));
+        form.append('api_key', signature.api_key);
+        form.append('signature', signature.signature);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `https://api.cloudinary.com/v1_1/${signature.cloud_name}/${signature.resource_type}/upload`, true);
+        xhr.timeout = 90000;
+        xhr.upload.onprogress = (evt) => {
+          if (evt.lengthComputable && evt.total > 0 && typeof onProgress === 'function') {
+            onProgress(Math.max(5, Math.min(100, Math.round((evt.loaded / evt.total) * 100))));
+          }
+        };
+        xhr.ontimeout = () => reject(new Error('Upload Cloudinary timeout'));
+        xhr.onerror = () => reject(new Error('Jaringan gagal saat mengunggah ke Cloudinary'));
+        xhr.onabort = () => reject(new Error('Upload Cloudinary dibatalkan'));
+        xhr.onload = () => {
+          let payload = {};
+          try { payload = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+          if (xhr.status >= 200 && xhr.status < 300 && payload.secure_url) {
+            if (Number(payload.bytes) !== Number(file.size)) {
+              reject(new Error('Ukuran file hasil cadangan tidak cocok dengan file asli'));
+              return;
+            }
+            if (typeof onProgress === 'function') onProgress(100);
+            resolve(payload.secure_url);
+          } else {
+            reject(new Error(payload.error?.message || `Cloudinary HTTP ${xhr.status}`));
+          }
+        };
+        xhr.send(form);
+      });
+    }
+
+    async function deleteCloudinaryMedia(trackId, mediaKind = 'both') {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/cloudinary-delete`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          'x-admin-pin': String(state.adminPinCode || '')
+        },
+        body: JSON.stringify({ track_id: trackId, media_kind: mediaKind })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || `Gagal menghapus file Cloudinary (HTTP ${response.status})`);
+      }
+      return payload;
+    }
+
+    async function uploadMediaFileWithCloudinaryFallback(file, folderName, onProgress, trackId, mediaKind) {
+      if (!file) throw new Error('File belum dipilih');
+      if (Number(file.size) > 50 * 1024 * 1024) throw new Error('Ukuran file maksimal 50 MB');
+      if (mediaKind === 'cover' && Number(file.size) > 10 * 1024 * 1024) {
+        throw new Error('Ukuran cover maksimal 10 MB agar dapat disimpan di kedua server.');
+      }
+
+      const results = await Promise.allSettled([
+        uploadMediaFileWithProgress(file, folderName, onProgress),
+        uploadFileDirectToCloudinary(file, trackId, mediaKind, onProgress)
+      ]);
+      const supabaseResult = results[0];
+      const cloudinaryResult = results[1];
+
+      if (supabaseResult.status === 'fulfilled' && cloudinaryResult.status === 'fulfilled') {
+        return {
+          url: supabaseResult.value,
+          cloudinaryUrl: cloudinaryResult.value,
+          usedCloudinary: true
+        };
+      }
+
+      // Jangan tinggalkan unggahan setengah jadi jika salah satu server gagal.
+      if (supabaseResult.status === 'fulfilled') {
+        await deleteMediaFromStorageIfNeeded(supabaseResult.value).catch(() => {});
+      }
+      if (cloudinaryResult.status === 'fulfilled') {
+        await deleteCloudinaryMedia(trackId, mediaKind).catch((cleanupError) => {
+          console.warn('Pembersihan unggahan Cloudinary gagal:', cleanupError);
+        });
+      }
+
+      const supabaseError = supabaseResult.status === 'rejected' ? supabaseResult.reason : null;
+      const cloudinaryError = cloudinaryResult.status === 'rejected' ? cloudinaryResult.reason : null;
+      throw new Error(
+        `Unggah dua server wajib berhasil. Supabase: ${supabaseError?.message || 'berhasil'}; Cloudinary: ${cloudinaryError?.message || 'berhasil'}`
+      );
+    }
+
+    async function mirrorTrackToCloudinary(trackId) {
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/cloudinary-mirror`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_KEY,
+          'x-admin-pin': String(state.adminPinCode || '')
+        },
+        body: JSON.stringify({ track_id: trackId })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.ok) {
+        throw new Error(payload.error || `Gagal membuat cadangan Cloudinary (HTTP ${response.status})`);
+      }
+      return payload;
+    }
+
+    async function callAdminApi(action, payload = {}) {
+      if (!state.adminPinCode) throw new Error('Masuk ke panel admin terlebih dahulu');
+      const response = await fetch(SUPABASE_URL + '/functions/v1/admin-api', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, 'x-admin-pin': String(state.adminPinCode) },
+        body: JSON.stringify({ action, ...payload })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || ('Permintaan admin gagal (HTTP ' + response.status + ')'));
+      return result;
+    }
+
+    async function insertTrackToSupabase(payload) {
+      const result = await callAdminApi('insert_track', { payload });
+      return result.row || null;
+    }
+
 
     function extractMediaStoragePath(urlStr) {
       if (!urlStr || typeof urlStr !== 'string') return null;
@@ -4857,88 +5226,58 @@
 
     async function deleteMediaFromStorageIfNeeded(urlStr) {
       const objectPath = extractMediaStoragePath(urlStr);
-      if (!objectPath) return;
-      try {
-        await fetch(`${SUPABASE_URL}/storage/v1/object/media/${objectPath}`, {
-          method: 'DELETE',
-          headers: buildSupabaseHeaders()
-        });
-      } catch (err) {
-        console.warn('Gagal hapus file storage:', err);
-      }
+      if (!objectPath) return true;
+      await callAdminApi('delete_storage_object', { url: urlStr });
+      return true;
     }
+
 
     async function deleteTrackFromSupabase(track) {
       if (!track || !track.cloudId) return true;
       try {
-        const res = await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'DELETE',
-          headers: buildSupabaseHeaders({ Prefer: 'return=minimal' })
-        });
-        if (!res.ok) return false;
+        // Hapus cadangan Cloudinary lebih dulu; jika gagal, metadata Supabase tetap utuh.
+        await deleteCloudinaryMedia(String(track.cloudId), 'both');
         try {
-          await deleteMediaFromStorageIfNeeded(track.audioUrl);
-          await deleteMediaFromStorageIfNeeded(track.customCoverUrl);
-        } catch (storageErr) {
-          console.warn('Peringatan pembersihan storage:', storageErr);
+          await callAdminApi('delete_track', { track_id: String(track.cloudId) });
+        } catch (deleteError) {
+          try { await mirrorTrackToCloudinary(track.cloudId); }
+          catch (restoreError) { console.error('Pemulihan salinan Cloudinary gagal:', restoreError); }
+          throw deleteError;
         }
+        await Promise.all([
+          deleteMediaFromStorageIfNeeded(track.audioUrl),
+          deleteMediaFromStorageIfNeeded(track.customCoverUrl)
+        ]);
         return true;
       } catch (err) {
-        console.warn('Gagal hapus track di Supabase:', err);
+        console.warn('Gagal menghapus track dari kedua server:', err);
         return false;
       }
     }
 
+
+    async function patchTrackMetadata(track, patch, label) {
+      if (!track || !track.cloudId) throw new Error('ID lagu tidak tersedia di Supabase');
+      const result = await callAdminApi('update_track', { track_id: String(track.cloudId), patch });
+      if (!result.row) throw new Error('Supabase tidak mengembalikan data ' + label);
+      return result.row;
+    }
+
+
     async function syncTrackTitleToCloud(track) {
-      if (!track || !track.cloudId) return;
-      try {
-        await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'PATCH',
-          headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({ title: track.title })
-        });
-      } catch (err) {
-        console.warn('Gagal update judul di Supabase:', err);
-      }
+      return patchTrackMetadata(track, { title: track.title }, 'judul lagu');
     }
 
     async function syncTrackArtistToCloud(track) {
-      if (!track || !track.cloudId) return;
-      try {
-        await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'PATCH',
-          headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({ artist: track.artist })
-        });
-      } catch (err) {
-        console.warn('Gagal update artis di Supabase:', err);
-      }
+      return patchTrackMetadata(track, { artist: track.artist }, 'nama artis');
     }
 
     async function syncTrackLyricsToCloud(track) {
-      if (!track || !track.cloudId) return;
-      try {
-        await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'PATCH',
-          headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({ lyrics: track.lyrics })
-        });
-      } catch (err) {
-        console.warn('Gagal update lirik di Supabase:', err);
-      }
+      return patchTrackMetadata(track, { lyrics: track.lyrics }, 'lirik');
     }
 
     async function syncTrackCoverToCloud(track) {
-      if (!track || !track.cloudId) return;
-      try {
-        await fetch(`${CLOUD_API_ENDPOINT}/tracks?id=eq.${encodeURIComponent(track.cloudId)}`, {
-          method: 'PATCH',
-          headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-          body: JSON.stringify({ cover_url: track.customCoverUrl })
-        });
-      } catch (err) {
-        console.warn('Gagal update cover di Supabase:', err);
-      }
+      return patchTrackMetadata(track, { cover_url: track.customCoverUrl, cloudinary_cover_url: track.cloudinaryCoverUrl }, 'URL cover');
     }
 
     const likeSyncQueues = new Map();
@@ -5036,48 +5375,20 @@
       if (!track || !track.cloudId || !comment || !SUPABASE_URL || !SUPABASE_KEY) return true;
       const commentIdStr = comment.id !== null && comment.id !== undefined ? String(comment.id).trim() : '';
       const commentTextStr = String(comment.text || '').trim();
-      markCommentDeleted(track.cloudId, commentIdStr, commentTextStr);
+      if (!commentIdStr) return true;
       activeCommentMutationCount += 1;
-
       try {
-        const encodedTrackId = encodeURIComponent(String(track.cloudId));
-        if (commentIdStr) {
-          const isNumericId = /^\d+$/.test(commentIdStr);
-          const idCandidates = isNumericId
-            ? [commentIdStr, `"${commentIdStr.replace(/"/g, '')}"`]
-            : [`"${commentIdStr.replace(/"/g, '')}"`, commentIdStr];
-
-          for (const candidate of idCandidates) {
-            const res = await fetch(
-              `${CLOUD_API_ENDPOINT}/track_comments?track_id=eq.${encodedTrackId}&id=eq.${encodeURIComponent(candidate)}`,
-              { method: 'DELETE', headers: buildSupabaseHeaders({ Prefer: 'return=representation' }) }
-            );
-            if (res.ok) {
-              const deletedRows = await res.json().catch(() => []);
-              if (Array.isArray(deletedRows) && deletedRows.length > 0) return true;
-            } else if (res.status === 401 || res.status === 403) {
-              return true;
-            }
-          }
-        }
-        if (commentTextStr) {
-          const resByText = await fetch(
-            `${CLOUD_API_ENDPOINT}/track_comments?track_id=eq.${encodedTrackId}&content=eq.${encodeURIComponent(commentTextStr)}`,
-            { method: 'DELETE', headers: buildSupabaseHeaders({ Prefer: 'return=representation' }) }
-          );
-          if (resByText.ok) {
-            const deletedRows = await resByText.json().catch(() => []);
-            if (Array.isArray(deletedRows) && deletedRows.length > 0) return true;
-          }
-        }
+        await callAdminApi('delete_comment', { track_id: String(track.cloudId), comment_id: commentIdStr });
+        markCommentDeleted(track.cloudId, commentIdStr, commentTextStr);
         return true;
       } catch (err) {
         console.warn('Gagal hapus komentar di Supabase:', err);
-        return true;
+        return false;
       } finally {
         activeCommentMutationCount = Math.max(0, activeCommentMutationCount - 1);
       }
     }
+
 
     async function loadCommentsForTrackFromSupabase(track) {
       if (!track || !track.cloudId || activeCommentMutationCount > 0) return;
@@ -5126,12 +5437,13 @@
           TRACKS.map((t) => (t && t.cloudId ? loadCommentsForTrackFromSupabase(t) : Promise.resolve()))
         );
         renderPlaylistItems(false);
+        renderAdminTrackList();
       } catch (_) {}
     }
 
     async function sendFeedbackToSupabase(message) {
       try {
-        const res = await fetch(`${CLOUD_API_ENDPOINT}/feedback_messages`, {
+        const res = await fetch(`${CLOUD_API_ENDPOINT}/app_feedback`, {
           method: 'POST',
           headers: buildSupabaseHeaders({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
           body: JSON.stringify([{ message }])
@@ -5195,6 +5507,8 @@
           r.artist || '',
           r.cover_url || '',
           r.audio_url || '',
+          r.cloudinary_audio_url || '',
+          r.cloudinary_cover_url || '',
           Number(r.duration) || 0,
           Number(r.likes) || 0,
           r.updated_at || r.created_at || '',
@@ -5230,11 +5544,13 @@
           artist: row.artist || 'unknown',
           uploadedAt: row.created_at || (prev && prev.uploadedAt) || new Date().toISOString(),
           audioUrl: row.audio_url || null,
+          cloudinaryAudioUrl: row.cloudinary_audio_url || (prev && prev.cloudinaryAudioUrl) || null,
           duration: Number(row.duration) > 0 ? Number(row.duration) : (prev && prev.duration) || 0,
           likes: cloudLikes,
           liked: prev ? Boolean(prev.liked) : isSavedLiked,
           palette: (prev && prev.palette) || ['#9f1239', '#3b0764', '#09050f'],
           customCoverUrl: row.cover_url || null,
+          cloudinaryCoverUrl: row.cloudinary_cover_url || (prev && prev.cloudinaryCoverUrl) || null,
           coverVer: row.updated_at || row.created_at || (prev && prev.coverVer) || '',
           tempo: (prev && prev.tempo) || 110,
           notes: (prev && prev.notes) || [261.63, 329.63, 392.00, 523.25],
@@ -5326,9 +5642,11 @@
               artist: c.artist,
               created_at: c.uploadedAt,
               audio_url: c.audioUrl,
+              cloudinary_audio_url: c.cloudinaryAudioUrl,
               duration: c.duration,
               likes: c.likes,
               cover_url: c.customCoverUrl,
+              cloudinary_cover_url: c.cloudinaryCoverUrl,
               lyrics: c.lyrics
             })),
             { isBackgroundPoll: false }
@@ -5481,20 +5799,30 @@
     document.getElementById('closeAdminPinBtn').addEventListener('click', closeAdminPinModal);
 
     adminPinInput.addEventListener('input', () => {
-      const entered = adminPinInput.value.trim();
-      if (!entered) {
-        adminPinError.classList.add('hidden');
-        return;
-      }
-      if (entered === state.adminPinCode) unlockAndOpenAdminPanel();
-      else if (entered.length >= state.adminPinCode.length) adminPinError.classList.remove('hidden');
-      else adminPinError.classList.add('hidden');
+      adminPinError.classList.add('hidden');
     });
 
-    adminPinForm.addEventListener('submit', (e) => {
+    adminPinForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (adminPinInput.value.trim() === state.adminPinCode) unlockAndOpenAdminPanel();
-      else adminPinError.classList.remove('hidden');
+      const enteredPin = adminPinInput.value.trim();
+      if (!/^\d{4,6}$/.test(enteredPin)) { adminPinError.classList.remove('hidden'); return; }
+      const submitBtn = adminPinForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const response = await fetch(SUPABASE_URL + '/functions/v1/admin-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
+          body: JSON.stringify({ action: 'verify', pin: enteredPin })
+        });
+        if (!response.ok) { adminPinError.classList.remove('hidden'); return; }
+        state.adminPinCode = enteredPin;
+        unlockAndOpenAdminPanel();
+      } catch (err) {
+        console.warn('Verifikasi PIN admin gagal:', err);
+        showToast('Tidak bisa memeriksa PIN. Coba lagi.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
 
     sidebarAdminBtn.addEventListener('click', () => {
@@ -5604,13 +5932,17 @@
         showToast('PIN harus 4–6 digit angka');
         return;
       }
-      state.adminPinCode = nextPin;
-      saveAdminPinToStorage(nextPin);
       const savedCloud = await saveAdminPinToSupabase(nextPin);
+      if (!savedCloud) {
+        showToast('PIN gagal diperbarui di server. PIN lama tetap aktif.');
+        return;
+      }
+      state.adminPinCode = nextPin;
+      saveAdminPinToStorage();
       pinInput.value = '';
       adminChangePinCollapse.classList.add('hidden');
       adminTogglePinBoxBtn.setAttribute('aria-expanded', 'false');
-      showToast(savedCloud ? 'PIN Admin tersimpan di Supabase' : 'PIN Admin diperbarui (lokal)');
+      showToast('PIN Admin berhasil diperbarui');
     });
 
     let editingTrackIndex = null;
@@ -6111,8 +6443,20 @@
           }
           renderAdminEditComments(currentTargetTrack);
           renderPlaylistItems(false);
-          showToast('Komentar dihapus');
-          await deleteCommentFromSupabase(currentTargetTrack, targetComment);
+          const deleted = await deleteCommentFromSupabase(currentTargetTrack, targetComment);
+          if (!deleted) {
+            currentTargetTrack.comments.splice(Math.min(cIdx, currentTargetTrack.comments.length), 0, targetComment);
+            if (TRACKS[state.currentIndex] === currentTargetTrack) {
+              commentCount.textContent = String(currentTargetTrack.comments.length);
+              updateLyricsHeader(currentTargetTrack);
+              if (isCommentModalOpen()) renderCommentsModal();
+            }
+            renderAdminEditComments(currentTargetTrack);
+            renderPlaylistItems(false);
+            showToast('Komentar gagal dihapus dari Supabase. Coba lagi.');
+            return;
+          }
+          showToast('Komentar berhasil dihapus');
         });
 
         adminEditCommentsList.appendChild(row);
@@ -6148,87 +6492,89 @@
       const track = getEditingTrack();
       if (!track) return;
       const newTitle = adminEditTitleInput.value.trim();
-      if (!newTitle) {
-        showToast('Nama lagu tidak boleh kosong');
-        return;
-      }
-
+      if (!newTitle) { showToast('Nama lagu tidak boleh kosong'); return; }
+      const oldTitle = track.title;
       const activeTrack = TRACKS[state.currentIndex];
       track.title = newTitle;
+      try { await syncTrackTitleToCloud(track); }
+      catch (err) { track.title = oldTitle; showToast('Nama lagu gagal disimpan: ' + err.message); return; }
       applyCurrentTrackSort();
       writeCachedTracks(TRACKS);
       if (activeTrack) {
         const nextActiveIdx = TRACKS.indexOf(activeTrack);
         if (nextActiveIdx !== -1) state.currentIndex = nextActiveIdx;
       }
-
-      adminEditTrackHeading.textContent = `Edit: ${track.title}`;
-      if (TRACKS[state.currentIndex] === track) {
-        updateTitleMarquee(track.title);
-        updateMediaSessionMetadata(track);
-      }
+      adminEditTrackHeading.textContent = 'Edit: ' + track.title;
+      if (TRACKS[state.currentIndex] === track) { updateTitleMarquee(track.title); updateMediaSessionMetadata(track); }
       renderPlaylistItems(true);
       renderAdminTrackList(true);
-      showToast('Nama lagu diperbarui');
-      await syncTrackTitleToCloud(track);
+      showToast('Nama lagu berhasil diperbarui');
     });
 
     document.getElementById('adminSaveArtistBtn').addEventListener('click', async () => {
       const track = getEditingTrack();
       if (!track) return;
       const newArtist = adminEditArtistInput.value.trim() || 'unknown';
+      const oldArtist = track.artist;
       track.artist = newArtist;
+      try { await syncTrackArtistToCloud(track); }
+      catch (err) { track.artist = oldArtist; showToast('Nama artis gagal disimpan: ' + err.message); return; }
       writeCachedTracks(TRACKS);
-      if (TRACKS[state.currentIndex] === track) {
-        trackArtist.textContent = track.artist;
-        updateMediaSessionMetadata(track);
-      }
+      if (TRACKS[state.currentIndex] === track) { trackArtist.textContent = track.artist; updateMediaSessionMetadata(track); }
       renderPlaylistItems(true);
       renderAdminTrackList(true);
-      showToast('Nama artis diperbarui');
-      await syncTrackArtistToCloud(track);
+      showToast('Nama artis berhasil diperbarui');
     });
 
     document.getElementById('adminSaveCoverBtn').addEventListener('click', async () => {
       const track = getEditingTrack();
       if (!track) return;
       const file = croppedEditCoverFile || (adminEditCoverFile.files && adminEditCoverFile.files[0]);
-      if (!file) {
-        showToast('Pilih file cover terlebih dahulu');
-        return;
-      }
-
+      if (!file) { showToast('Pilih file cover terlebih dahulu'); return; }
       const saveCoverBtn = document.getElementById('adminSaveCoverBtn');
       if (saveCoverBtn) saveCoverBtn.disabled = true;
       showToast('Mengunggah cover baru...');
+      const oldCoverUrl = track.customCoverUrl;
+      const oldCloudinaryCoverUrl = track.cloudinaryCoverUrl;
+      const oldCoverVer = track.coverVer;
+      let coverUpload = null;
+      let coverMetadataSaved = false;
       try {
-        const publicCoverUrl = await uploadMediaFileWithProgress(file, 'covers');
-        const oldCoverUrl = track.customCoverUrl;
-        track.customCoverUrl = publicCoverUrl;
+        const trackIdForBackup = track.cloudId || String(track.id || '').replace(/^cloud-/, '');
+        coverUpload = await uploadMediaFileWithCloudinaryFallback(file, 'covers', null, trackIdForBackup, 'cover');
+        track.customCoverUrl = coverUpload.url;
+        track.cloudinaryCoverUrl = coverUpload.cloudinaryUrl;
         track.coverVer = String(Date.now());
+        await syncTrackCoverToCloud(track);
+        coverMetadataSaved = true;
         lastCloudTracksFingerprint = '';
         writeCachedTracks(TRACKS);
         adminEditCoverFile.value = '';
         croppedEditCoverFile = null;
-        if (TRACKS[state.currentIndex] === track) {
-          syncVinylCoverIfChanged(track);
-          updateMediaSessionMetadata(track);
-        }
+        if (TRACKS[state.currentIndex] === track) { syncVinylCoverIfChanged(track); updateMediaSessionMetadata(track); }
         renderPlaylistItems(true);
         renderAdminTrackList(true);
-        await syncTrackCoverToCloud(track);
         await loadTracksFromSupabase({ isBackgroundPoll: false });
-        if (oldCoverUrl && oldCoverUrl !== publicCoverUrl) {
-          await deleteMediaFromStorageIfNeeded(oldCoverUrl);
-        }
-        showToast('Cover diperbarui & tersimpan');
+        if (oldCoverUrl && oldCoverUrl !== coverUpload.url) await deleteMediaFromStorageIfNeeded(oldCoverUrl);
+        showToast('Cover diperbarui di Supabase + Cloudinary');
       } catch (err) {
-        showToast(`Gagal unggah cover: ${err.message || 'Cek Storage'}`);
+        if (coverUpload && !coverMetadataSaved) {
+          track.customCoverUrl = oldCoverUrl;
+          track.cloudinaryCoverUrl = oldCloudinaryCoverUrl;
+          track.coverVer = oldCoverVer;
+          try { await syncTrackCoverToCloud(track); } catch (_) {}
+          try { await mirrorTrackToCloudinary(track.cloudId); } catch (restoreError) { console.warn('Pemulihan cover Cloudinary gagal:', restoreError); }
+          try { await deleteMediaFromStorageIfNeeded(coverUpload.url); } catch (_) {}
+          writeCachedTracks(TRACKS);
+          if (TRACKS[state.currentIndex] === track) { syncVinylCoverIfChanged(track); updateMediaSessionMetadata(track); }
+          renderPlaylistItems(true);
+          renderAdminTrackList(true);
+        }
+        showToast('Gagal memperbarui cover: ' + (err.message || 'Cek Storage'));
       } finally {
         if (saveCoverBtn) saveCoverBtn.disabled = false;
       }
     });
-
     document.getElementById('adminSaveLyricsBtn').addEventListener('click', async () => {
       const track = getEditingTrack();
       if (!track) return;
@@ -6256,15 +6602,17 @@
         return;
       }
 
+      const previousLyrics = track.lyrics;
       track.lyrics = parsed;
+      try { await syncTrackLyricsToCloud(track); }
+      catch (err) { track.lyrics = previousLyrics; showToast('Lirik gagal disimpan: ' + err.message); return; }
       writeCachedTracks(TRACKS);
       adminEditLyricsPasteText.value = formatLyricsToTimestampText(parsed);
       if (TRACKS[state.currentIndex] === track) {
         renderLyrics(track);
         syncLyricsToTime(state.currentTime);
       }
-      showToast('Lirik diperbarui');
-      await syncTrackLyricsToCloud(track);
+      showToast('Lirik berhasil diperbarui');
     });
 
     const adminTrackList = document.getElementById('adminTrackList');
@@ -6273,7 +6621,7 @@
       if (!adminTrackList) return;
       const nextSig = TRACKS.length === 0
         ? 'empty'
-        : TRACKS.map((t, i) => `${i}|${t.cloudId || t.id}|${t.title || ''}|${t.artist || ''}|${Number(t.duration) || 0}`).join('||');
+        : TRACKS.map((t, i) => `${i}|${t.cloudId || t.id}|${t.title || ''}|${t.artist || ''}|${Number(t.duration) || 0}|${Number(t.likes) || 0}|${Array.isArray(t.comments) ? t.comments.length : 0}|${Array.isArray(t.lyrics) ? t.lyrics.length : 0}`).join('||');
 
       if (!force && nextSig === lastAdminTrackListSignature) return;
       lastAdminTrackListSignature = nextSig;
@@ -6290,7 +6638,14 @@
         row.innerHTML = `
           <div class="min-w-0">
             <p class="text-xs font-bold text-white truncate">${escapeHtml(track.title)}</p>
-            <p class="text-[10px] text-purple-200/65 truncate">${escapeHtml(track.artist || 'unknown')} • ${formatTime(track.duration)}</p>
+            <div class="flex items-center flex-wrap gap-x-2 gap-y-1 mt-0.5">
+              <span class="text-[10px] text-purple-200/65 truncate">${escapeHtml(track.artist || 'unknown')} • ${formatTime(track.duration)}</span>
+              <span class="inline-flex items-center gap-1.5 shrink-0">
+                <span class="inline-flex flex-col items-center justify-center min-w-[19px] text-rose-300" title="Jumlah suka"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 7.1a4.8 4.8 0 0 1 8.5 2.7C20.5 15.8 12 21 12 21Z"></path></svg><span class="text-[8px] leading-none mt-0.5 text-rose-200">${Math.max(0, Number(track.likes) || 0)}</span></span>
+                <span class="inline-flex flex-col items-center justify-center min-w-[19px] text-sky-300" title="Jumlah komentar"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.7 8.7 0 0 1-4-.95L3 21l1.95-5.5a8.7 8.7 0 0 1-.95-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8.5Z"></path></svg><span class="text-[8px] leading-none mt-0.5 text-sky-200">${Array.isArray(track.comments) ? track.comments.length : 0}</span></span>
+                <span class="inline-flex flex-col items-center justify-center min-w-[19px] ${Array.isArray(track.lyrics) && track.lyrics.length ? 'text-emerald-300' : 'text-rose-400'}" title="${Array.isArray(track.lyrics) && track.lyrics.length ? 'Lirik tersedia' : 'Lirik belum tersedia'}"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${Array.isArray(track.lyrics) && track.lyrics.length ? '<path d="m5 12 4 4L19 6"></path>' : '<path d="m18 6-12 12M6 6l12 12"></path>'}</svg><span class="text-[8px] leading-none mt-0.5 ${Array.isArray(track.lyrics) && track.lyrics.length ? 'text-emerald-200' : 'text-rose-300'}">${Array.isArray(track.lyrics) && track.lyrics.length ? 'Ada' : '—'}</span></span>
+              </span>
+            </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" data-edit-idx="${idx}" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-purple-950/90 text-purple-200 border border-purple-400/40 hover:bg-purple-900">
@@ -6372,18 +6727,24 @@
         const detectedDuration = await readAudioFileDuration(mp3File);
         const selectedCoverFile = croppedUploadCoverFile || (coverInput.files && coverInput.files[0]) || null;
         const hasCover = Boolean(selectedCoverFile);
+        const uploadTrackId = crypto.randomUUID();
 
-        const publicAudioUrl = await uploadMediaFileWithProgress(mp3File, 'tracks', (pct) => {
+        const audioUpload = await uploadMediaFileWithCloudinaryFallback(mp3File, 'tracks', (pct) => {
           const mappedPct = hasCover ? Math.round(5 + pct * 0.65) : Math.round(5 + pct * 0.85);
           setUploadProgressUI(true, mappedPct, 'Mengunggah file MP3...');
-        });
+        }, uploadTrackId, 'audio');
+        const publicAudioUrl = audioUpload.url;
+        const backupAudioUrl = audioUpload.cloudinaryUrl;
 
         let publicCoverUrl = null;
+        let backupCoverUrl = null;
         if (hasCover) {
-          publicCoverUrl = await uploadMediaFileWithProgress(selectedCoverFile, 'covers', (pct) => {
+          const coverUpload = await uploadMediaFileWithCloudinaryFallback(selectedCoverFile, 'covers', (pct) => {
             const mappedPct = Math.round(70 + pct * 0.2);
             setUploadProgressUI(true, mappedPct, 'Mengunggah cover...');
-          });
+          }, uploadTrackId, 'cover');
+          publicCoverUrl = coverUpload.url;
+          backupCoverUrl = coverUpload.cloudinaryUrl;
         }
 
         setUploadProgressUI(true, 92, 'Memproses lirik...');
@@ -6397,16 +6758,39 @@
         if (parsedLyrics.length === 0) parsedLyrics = [{ time: 0, text: cleanTitle }];
 
         setUploadProgressUI(true, 96, 'Menyimpan metadata ke cloud...');
-        const insertedRow = await insertTrackToSupabase({
-          title: cleanTitle,
-          artist: cleanArtist,
-          audio_url: publicAudioUrl,
-          cover_url: publicCoverUrl,
-          duration: detectedDuration,
-          likes: 0,
-          lyrics: parsedLyrics
-        });
+        let insertedRow;
+        try {
+          insertedRow = await insertTrackToSupabase({
+            id: uploadTrackId,
+            title: cleanTitle,
+            artist: cleanArtist,
+            audio_url: publicAudioUrl,
+            cloudinary_audio_url: backupAudioUrl,
+            cover_url: publicCoverUrl,
+            cloudinary_cover_url: backupCoverUrl,
+            duration: detectedDuration,
+            likes: 0,
+            lyrics: parsedLyrics
+          });
+        } catch (metadataError) {
+          await Promise.all([
+            deleteMediaFromStorageIfNeeded(publicAudioUrl).catch(() => {}),
+            publicCoverUrl ? deleteMediaFromStorageIfNeeded(publicCoverUrl).catch(() => {}) : Promise.resolve(),
+            deleteCloudinaryMedia(uploadTrackId, 'both').catch(() => {})
+          ]);
+          throw metadataError;
+        }
 
+        if (!insertedRow || !insertedRow.id || !insertedRow.cloudinary_audio_url || (hasCover && !insertedRow.cloudinary_cover_url)) {
+          await Promise.all([
+            deleteMediaFromStorageIfNeeded(publicAudioUrl).catch(() => {}),
+            publicCoverUrl ? deleteMediaFromStorageIfNeeded(publicCoverUrl).catch(() => {}) : Promise.resolve(),
+            deleteCloudinaryMedia(uploadTrackId, 'both').catch(() => {})
+          ]);
+          throw new Error('Metadata Supabase belum mengonfirmasi kedua salinan file. Periksa koneksi sebelum mencoba lagi.');
+        }
+
+        const backupStatus = 'tersimpan di Supabase + Cloudinary';
         setUploadProgressUI(true, 100, 'Unggahan selesai!');
 
         const newTrack = {
@@ -6416,11 +6800,13 @@
           artist: cleanArtist,
           uploadedAt: (insertedRow && insertedRow.created_at) || new Date().toISOString(),
           audioUrl: publicAudioUrl,
+          cloudinaryAudioUrl: insertedRow && insertedRow.cloudinary_audio_url ? insertedRow.cloudinary_audio_url : null,
           duration: detectedDuration,
           likes: 0,
           liked: false,
           palette: ['#be123c', '#581c87', '#09050f'],
           customCoverUrl: publicCoverUrl,
+          cloudinaryCoverUrl: insertedRow && insertedRow.cloudinary_cover_url ? insertedRow.cloudinary_cover_url : null,
           coverVer: String(Date.now()),
           tempo: 112,
           notes: [261.63, 329.63, 392.00, 523.25],
@@ -6457,7 +6843,7 @@ renderAdminTrackList(true);
         adminAddTrackForm.reset();
         croppedUploadCoverFile = null;
         setUploadLyricsMode('file');
-        showToast(`Lagu terunggah ke Cloud: ${cleanTitle}`);
+        showToast(`Lagu terunggah ke Cloud: ${cleanTitle} • ${backupStatus}`);
         await loadTracksFromSupabase({ isBackgroundPoll: false });
       } catch (err) {
         console.error('Upload cloud error:', err);
