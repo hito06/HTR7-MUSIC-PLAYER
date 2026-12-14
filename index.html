@@ -1218,14 +1218,21 @@
                   <span id="playlistSortLabel">A–Z</span>
                 </button>
               </div>
-              <div id="playlistTabsScroll" class="playlist-scroll-strip flex items-center gap-1.5 overflow-x-auto pr-1"></div>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <button id="playlistAllSongsBtn" type="button" class="tab-glossy tab-all-songs px-2.5 py-1 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-1.5 shrink-0">
+                  <span>🎵</span><span>Semua Lagu</span>
+                </button>
+                <button id="playlistMineBtn" type="button" class="tab-glossy tab-custom-playlist px-2.5 py-1 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-1.5 shrink-0" aria-haspopup="menu" aria-expanded="false">
+                  <span>▦</span><span>Playlist Saya</span><span class="text-[9px] opacity-75">▾</span>
+                </button>
+              </div>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0 self-end pb-0.5">
               <button id="addCustomPlaylistBtn" type="button" title="Buat Daftar Putar Baru"
                       class="glossy-btn px-2 py-1 rounded-lg text-[10px] font-extrabold text-purple-100 hover:text-white inline-flex items-center gap-1 shrink-0">
                 <span class="text-rose-300 font-black leading-none">+</span>
-                <span>Playlist</span>
+                <span>Playlist Baru</span>
               </button>
               <button id="playlistShufflePlayBtn" type="button" title="Putar & Acak Lagu"
                       class="glossy-crimson-btn px-2 py-1 rounded-lg text-[10px] font-extrabold text-white flex items-center gap-1 shrink-0">
@@ -1445,7 +1452,7 @@
       <div class="flex items-center justify-between pb-2 border-b border-white/10">
         <div>
           <p class="text-[10px] uppercase tracking-widest text-purple-300 font-bold">Penyimpanan Lokal</p>
-          <h3 class="text-base font-extrabold text-white mt-0.5">Daftar Putar Baru</h3>
+          <h3 class="text-base font-extrabold text-white mt-0.5">Playlist Baru</h3>
         </div>
         <button id="closeCreatePlaylistBtn" type="button" class="glossy-btn p-2 rounded-xl text-rose-200 hover:text-white" aria-label="Tutup Modal Daftar Putar">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
@@ -2188,7 +2195,7 @@
       const tKey = getTrackKey(track);
       picker.innerHTML = `
         <div class="px-2 py-1 border-b border-white/10">
-          <p class="text-[9px] uppercase tracking-wider text-purple-300/80 font-bold">Pilih Daftar Putar</p>
+          <p class="text-[9px] uppercase tracking-wider text-purple-300/80 font-bold">Pilih Playlist</p>
         </div>
         ${state.customPlaylists.map((pl) => {
           const isInPl = Array.isArray(pl.trackKeys) && pl.trackKeys.includes(tKey);
@@ -3607,42 +3614,83 @@
       window.visualViewport.addEventListener('resize', syncLyricsOverlayLayout, { passive: true });
     }
 
-    function renderPlaylistTabs() {
-      if (!playlistTabsScroll) return;
-      playlistTabsScroll.innerHTML = '';
+    function closePlaylistMinePopup() {
+      const popup = document.getElementById('playlistMinePopup');
+      if (popup) popup.remove();
+      const trigger = document.getElementById('playlistMineBtn');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
 
-      const allBtn = document.createElement('button');
-      allBtn.type = 'button';
-      allBtn.className = `tab-glossy tab-all-songs px-2.5 py-1 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-1.5 shrink-0 ${
-        state.activePlaylistTab === 'all' ? 'is-active' : 'opacity-75 hover:opacity-100'
-      }`;
-      allBtn.innerHTML = `<span>🎵</span><span>Semua Lagu</span>`;
-      allBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        state.activePlaylistTab = 'all';
-        lastPlaylistRenderSignature = '';
-        renderPlaylistTabs();
-        renderPlaylistItems(true);
-      });
-      playlistTabsScroll.appendChild(allBtn);
+    function openPlaylistMinePopup() {
+      closePlaylistMinePopup();
+      const trigger = document.getElementById('playlistMineBtn');
+      if (!trigger) return;
 
-      state.customPlaylists.forEach((pl) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        const isSelected = state.activePlaylistTab === pl.id;
-        btn.className = `tab-glossy tab-custom-playlist px-2.5 py-1 rounded-xl text-xs font-extrabold text-white inline-flex items-center gap-1.5 shrink-0 ${
-          isSelected ? 'is-active' : 'opacity-75 hover:opacity-100'
-        }`;
-        btn.innerHTML = `<span>${escapeHtml(pl.icon || '🎧')}</span><span>${escapeHtml(pl.name)}</span>`;
+      const popup = document.createElement('div');
+      popup.id = 'playlistMinePopup';
+      popup.setAttribute('role', 'menu');
+      popup.className = 'fixed z-[76] w-56 max-w-[calc(100vw-24px)] max-h-[min(55vh,360px)] overflow-y-auto custom-scroll glossy-panel rounded-2xl p-2 border border-purple-400/35 shadow-2xl space-y-1';
+      const iconTones = [
+        { bg: 'rgba(244,63,94,.18)', color: '#fda4af', border: 'rgba(251,113,133,.35)' },
+        { bg: 'rgba(168,85,247,.18)', color: '#d8b4fe', border: 'rgba(192,132,252,.35)' },
+        { bg: 'rgba(14,165,233,.16)', color: '#7dd3fc', border: 'rgba(56,189,248,.32)' },
+        { bg: 'rgba(16,185,129,.16)', color: '#6ee7b7', border: 'rgba(52,211,153,.32)' },
+        { bg: 'rgba(245,158,11,.16)', color: '#fcd34d', border: 'rgba(251,191,36,.32)' }
+      ];
+
+      popup.innerHTML = state.customPlaylists.length
+        ? `<div class="px-2 py-1 border-b border-white/10 mb-1"><p class="text-[9px] uppercase tracking-wider text-purple-300/80 font-bold">Playlist Saya</p></div>
+          ${state.customPlaylists.map((pl, index) => {
+            const tone = iconTones[index % iconTones.length];
+            const selected = state.activePlaylistTab === pl.id;
+            const count = Array.isArray(pl.trackKeys) ? pl.trackKeys.length : 0;
+            return `<button type="button" role="menuitem" data-open-pl-id="${escapeHtml(pl.id)}"
+              class="w-full flex items-center gap-2 px-2 py-2 rounded-xl text-left hover:bg-white/10 transition-colors ${selected ? 'bg-white/10' : ''}">
+              <span class="w-8 h-8 rounded-xl flex items-center justify-center text-base shrink-0 border"
+                style="background:${tone.bg};color:${tone.color};border-color:${tone.border}">${escapeHtml(pl.icon || '🎧')}</span>
+              <span class="min-w-0 flex-1"><span class="block truncate text-[11px] font-bold text-white">${escapeHtml(pl.name)}</span>
+                <span class="block text-[9px] text-purple-200/60">${count} Lagu</span></span>
+              ${selected ? '<span class="text-rose-300 text-xs">✓</span>' : ''}
+            </button>`;
+          }).join('')}`
+        : '<p class="text-[11px] text-purple-200/65 text-center py-4">Belum ada playlist. Buat playlist baru untuk mulai.</p>';
+
+      document.body.appendChild(popup);
+      const rect = trigger.getBoundingClientRect();
+      const pRect = popup.getBoundingClientRect();
+      const left = Math.max(12, Math.min(window.innerWidth - pRect.width - 12, rect.left));
+      const top = Math.max(12, Math.min(window.innerHeight - pRect.height - 12, rect.bottom + 8));
+      popup.style.left = `${left}px`;
+      popup.style.top = `${top}px`;
+      trigger.setAttribute('aria-expanded', 'true');
+
+      popup.querySelectorAll('[data-open-pl-id]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          state.activePlaylistTab = pl.id;
+          const plId = btn.dataset.openPlId;
+          if (!state.customPlaylists.some((pl) => pl.id === plId)) return;
+          state.activePlaylistTab = plId;
           lastPlaylistRenderSignature = '';
+          closePlaylistMinePopup();
           renderPlaylistTabs();
           renderPlaylistItems(true);
         });
-        playlistTabsScroll.appendChild(btn);
       });
+    }
+
+    function renderPlaylistTabs() {
+      const allBtn = document.getElementById('playlistAllSongsBtn');
+      const mineBtn = document.getElementById('playlistMineBtn');
+      if (!allBtn || !mineBtn) return;
+
+      allBtn.classList.toggle('is-active', state.activePlaylistTab === 'all');
+      allBtn.classList.toggle('opacity-75', state.activePlaylistTab !== 'all');
+      allBtn.classList.toggle('hover:opacity-100', state.activePlaylistTab !== 'all');
+      mineBtn.classList.toggle('is-active', state.customPlaylists.some((pl) => pl.id === state.activePlaylistTab));
+      mineBtn.classList.toggle('opacity-75', !state.customPlaylists.some((pl) => pl.id === state.activePlaylistTab));
+      mineBtn.classList.toggle('hover:opacity-100', !state.customPlaylists.some((pl) => pl.id === state.activePlaylistTab));
+      const active = state.customPlaylists.find((pl) => pl.id === state.activePlaylistTab);
+      mineBtn.title = active ? `Playlist Saya: ${active.name}` : 'Lihat semua playlist saya';
     }
 
     function computePlaylistSignature() {
@@ -4106,11 +4154,6 @@
 
       renderPlaylistTabs();
       renderPlaylistItems(true);
-      if (playlistTabsScroll) {
-        requestAnimationFrame(() => {
-          playlistTabsScroll.scrollLeft = playlistTabsScroll.scrollWidth;
-        });
-      }
       showToast(
         addedTrackTitle
           ? `"${addedTrackTitle}" masuk ke "${name}"`
@@ -4146,8 +4189,34 @@
       togglePlaylist(false);
     });
 
+    const playlistMineBtn = document.getElementById('playlistMineBtn');
+    if (playlistMineBtn) {
+      playlistMineBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const popup = document.getElementById('playlistMinePopup');
+        if (popup) closePlaylistMinePopup();
+        else openPlaylistMinePopup();
+      });
+    }
+
+    const playlistAllSongsBtn = document.getElementById('playlistAllSongsBtn');
+    if (playlistAllSongsBtn) {
+      playlistAllSongsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closePlaylistMinePopup();
+        state.activePlaylistTab = 'all';
+        lastPlaylistRenderSignature = '';
+        renderPlaylistTabs();
+        renderPlaylistItems(true);
+      });
+    }
+
     let suppressNextDocClick = false;
     document.addEventListener('click', (e) => {
+      const playlistMinePopup = document.getElementById('playlistMinePopup');
+      if (playlistMinePopup && !playlistMinePopup.contains(e.target) && !e.target.closest('#playlistMineBtn')) {
+        closePlaylistMinePopup();
+      }
       const menuEl = document.getElementById('trackActionMenuPopup');
       if (menuEl && !menuEl.contains(e.target) && !e.target.closest('[data-slot="more-btn"]')) {
         dismissOpenActionMenuFromUserClick();
@@ -4166,6 +4235,7 @@
       if (!createPlaylistModal.classList.contains('hidden') || createPlaylistModal.contains(e.target)) return;
       if (menuEl && menuEl.contains(e.target)) return;
       if (pickerEl && pickerEl.contains(e.target)) return;
+      if (playlistMinePopup && playlistMinePopup.contains(e.target)) return;
 
       const clickedInsideSheet = playlistSheet.contains(e.target);
       const clickedOpenBtn = openPlaylistBtn.contains(e.target);
