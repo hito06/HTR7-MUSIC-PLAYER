@@ -1823,7 +1823,6 @@
     const PLAYER_SESSION_STORAGE_KEY = 'htr7_player_session_v1';
     const TRACKS_CACHE_STORAGE_KEY = 'htr7_tracks_cache_v1';
     const CUSTOM_PLAYLISTS_STORAGE_KEY = 'htr7_custom_playlists_v1';
-    const DEFAULT_ADMIN_PIN = '7777';
     const RANDOM_PLAYLIST_ICONS = ['🎧', '💿', '✨', '🔥', '🌙'];
 
     // ==================== AUDIO & MEDIA SESSION STATE ====================
@@ -1857,19 +1856,13 @@
     }
 
     function loadSavedAdminPin() {
-      try {
-        const saved = localStorage.getItem(ADMIN_PIN_STORAGE_KEY);
-        if (saved && /^\d{4,6}$/.test(saved.trim())) return saved.trim();
-      } catch (_) {}
-      return DEFAULT_ADMIN_PIN;
+      try { localStorage.removeItem(ADMIN_PIN_STORAGE_KEY); } catch (_) {}
+      return '';
     }
 
-    function saveAdminPinToStorage(pinCode) {
-      try {
-        localStorage.setItem(ADMIN_PIN_STORAGE_KEY, String(pinCode));
-      } catch (_) {}
+    function saveAdminPinToStorage() {
+      try { localStorage.removeItem(ADMIN_PIN_STORAGE_KEY); } catch (_) {}
     }
-
     function buildSupabaseHeaders(extraHeaders = {}) {
       const headers = { apikey: SUPABASE_KEY, ...extraHeaders };
       if (SUPABASE_KEY && !SUPABASE_KEY.startsWith('sb_publishable_')) {
@@ -1879,48 +1872,24 @@
     }
 
     async function loadAdminPinFromSupabase() {
-      if (!SUPABASE_URL || !SUPABASE_KEY) return;
-      try {
-        const res = await fetch(`${CLOUD_API_ENDPOINT}/app_settings?key=eq.admin_pin&select=value&limit=1`, {
-          cache: 'no-store',
-          headers: buildSupabaseHeaders()
-        });
-        if (!res.ok) return;
-        const rows = await res.json().catch(() => []);
-        if (Array.isArray(rows) && rows.length > 0 && rows[0].value) {
-          const cloudPin = String(rows[0].value).trim();
-          if (/^\d{4,6}$/.test(cloudPin)) {
-            state.adminPinCode = cloudPin;
-            saveAdminPinToStorage(cloudPin);
-          }
-        }
-      } catch (err) {
-        console.warn('Gagal memuat PIN dari Supabase:', err);
-      }
+      // PIN tidak lagi dibaca dari REST publik. Verifikasi dilakukan di Edge Function.
+      state.adminPinCode = '';
     }
 
     async function saveAdminPinToSupabase(pinCode) {
-      if (!SUPABASE_URL || !SUPABASE_KEY) return false;
+      if (!SUPABASE_URL || !SUPABASE_KEY || !state.adminPinCode) return false;
       try {
-        const res = await fetch(`${CLOUD_API_ENDPOINT}/app_settings`, {
+        const res = await fetch(SUPABASE_URL + '/functions/v1/admin-pin', {
           method: 'POST',
-          headers: buildSupabaseHeaders({
-            'Content-Type': 'application/json',
-            Prefer: 'resolution=merge-duplicates,return=minimal'
-          }),
-          body: JSON.stringify([{
-            key: 'admin_pin',
-            value: String(pinCode),
-            updated_at: new Date().toISOString()
-          }])
+          headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, 'x-admin-pin': String(state.adminPinCode) },
+          body: JSON.stringify({ action: 'update', new_pin: String(pinCode) })
         });
         return res.ok;
       } catch (err) {
-        console.warn('Gagal menyimpan PIN ke Supabase:', err);
+        console.warn('Gagal menyimpan PIN admin:', err);
         return false;
       }
     }
-
     const TRACKS = [];
     const recentlyDeletedCommentIds = new Set();
     const recentlyDeletedCommentSignatures = new Set();
