@@ -4257,6 +4257,7 @@
         '#trackActionMenuPopup',
         '#playlistPickerPopup'
       ];
+      const hadTrackMenu = Boolean(document.getElementById('trackActionMenuPopup'));
       const clickedPopup = popupSelectors.find((selector) => {
         const popup = document.querySelector(selector);
         return popup && popup.contains(e.target);
@@ -4279,7 +4280,7 @@
 
       // Saat menu titik tiga terbuka, sentuhan pada baris lagu hanya menutup menu.
       // Klik berikutnya yang baru boleh menjalankan pemutaran.
-      if (!clickedPopup && document.getElementById('trackActionMenuPopup')
+      if (!clickedPopup && hadTrackMenu
           && e.target.closest('[data-track-index]')
           && !e.target.closest('[data-slot="more-btn"]')) {
         suppressNextRowPlayOnce = true;
