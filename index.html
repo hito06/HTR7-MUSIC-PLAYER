@@ -5376,10 +5376,10 @@
       const commentIdStr = comment.id !== null && comment.id !== undefined ? String(comment.id).trim() : '';
       const commentTextStr = String(comment.text || '').trim();
       if (!commentIdStr) return true;
-      markCommentDeleted(track.cloudId, commentIdStr, commentTextStr);
       activeCommentMutationCount += 1;
       try {
         await callAdminApi('delete_comment', { track_id: String(track.cloudId), comment_id: commentIdStr });
+        markCommentDeleted(track.cloudId, commentIdStr, commentTextStr);
         return true;
       } catch (err) {
         console.warn('Gagal hapus komentar di Supabase:', err);
@@ -6443,8 +6443,20 @@
           }
           renderAdminEditComments(currentTargetTrack);
           renderPlaylistItems(false);
-          showToast('Komentar dihapus');
-          await deleteCommentFromSupabase(currentTargetTrack, targetComment);
+          const deleted = await deleteCommentFromSupabase(currentTargetTrack, targetComment);
+          if (!deleted) {
+            currentTargetTrack.comments.splice(Math.min(cIdx, currentTargetTrack.comments.length), 0, targetComment);
+            if (TRACKS[state.currentIndex] === currentTargetTrack) {
+              commentCount.textContent = String(currentTargetTrack.comments.length);
+              updateLyricsHeader(currentTargetTrack);
+              if (isCommentModalOpen()) renderCommentsModal();
+            }
+            renderAdminEditComments(currentTargetTrack);
+            renderPlaylistItems(false);
+            showToast('Komentar gagal dihapus dari Supabase. Coba lagi.');
+            return;
+          }
+          showToast('Komentar berhasil dihapus');
         });
 
         adminEditCommentsList.appendChild(row);
