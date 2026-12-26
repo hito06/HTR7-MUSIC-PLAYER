@@ -6980,9 +6980,14 @@ renderAdminTrackList(true);
       initMediaSessionHandlers();
       drawVisualizer();
 
-      await checkServerConnection(false);
-      await loadAdminPinFromSupabase();
-      await loadTracksFromSupabase({ isBackgroundPoll: false });
+      // Mulai siapkan lagu sedini mungkin. Cache lokal langsung dipakai
+      // sebelum menunggu pemeriksaan server dan pengaturan admin selesai.
+      const tracksLoadPromise = loadTracksFromSupabase({ isBackgroundPoll: false });
+      await Promise.all([
+        checkServerConnection(false),
+        loadAdminPinFromSupabase(),
+        tracksLoadPromise
+      ]);
       restorePlayerSession();
       setupSupabaseRealtime();
 
