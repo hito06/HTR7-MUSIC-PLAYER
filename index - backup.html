@@ -1470,12 +1470,10 @@
       </div>
 
       <form id="adminPinForm" class="space-y-3">
-        <input id="adminPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Masukkan PIN"
+        <input id="adminPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="Masukkan PIN"
                class="w-full bg-black/50 border border-white/15 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-xs font-mono text-white placeholder-purple-300/40 outline-none tracking-widest" />
         <p id="adminPinError" class="hidden text-[11px] font-semibold text-rose-400">PIN salah. Coba lagi.</p>
-        <button type="submit" class="glossy-crimson-btn w-full py-2.5 rounded-xl text-xs font-extrabold text-white">
-          Masuk Panel Admin
-        </button>
+        <p class="text-[10px] text-center text-purple-200/55">Panel akan terbuka otomatis setelah PIN benar.</p>
       </form>
     </div>
   </div>
@@ -2255,12 +2253,12 @@
     const attemptedAudioBackupTrackKeys = new Set();
 
     function getTrackPlaybackUrl(track) {
-      // Audio playback selalu memakai Cloudinary; Supabase hanya menyimpan salinan.
-      return track && track.cloudinaryAudioUrl ? track.cloudinaryAudioUrl : null;
+      // Cloudinary menjadi sumber utama; salinan Supabase dipakai sebagai cadangan.
+      return track ? (track.cloudinaryAudioUrl || track.audioUrl || null) : null;
     }
 
     function isRealAudioTrack(track) {
-      return Boolean(track && track.cloudinaryAudioUrl);
+      return Boolean(track && (track.cloudinaryAudioUrl || track.audioUrl));
     }
 
     function getAdjacentPreloadTrack() {
@@ -2891,9 +2889,8 @@
       const track = TRACKS[state.currentIndex];
       activeAudioBackupTrackKey = null;
       attemptedAudioBackupTrackKeys.delete(getTrackKey(track));
-      if (track && track.cloudinaryAudioUrl) {
-        activeAudioBackupTrackKey = getTrackKey(track);
-      }
+      // Track baru selalu dimulai dari sumber utama. Penanda cadangan baru aktif
+      // setelah benar-benar berpindah dari Cloudinary ke Supabase.
       const trackPlaybackUrl = getTrackPlaybackUrl(track);
 
       htmlAudioPlayer.pause();
@@ -3141,15 +3138,9 @@
         return;
       }
 
-      const isLast = posInPool === pool.length - 1;
-      if (fromAutoEnd && isLast && state.repeatMode === 'off') {
-        state.currentTime = 0;
-        seekSlider.value = 0;
-        currentTimeLabel.textContent = '0:00';
-        setPlayingState(false);
-        return;
-      }
-
+      // Saat lagu selesai, antrean selalu berlanjut ke lagu berikutnya dan
+      // kembali ke awal playlist. Hanya sleep timer / "berhenti setelah lagu"
+      // yang boleh menghentikan pemutaran otomatis.
       const nextPoolTrack = pool[(posInPool + 1) % pool.length];
       const nextGlobalIdx = TRACKS.indexOf(nextPoolTrack);
       loadTrack(nextGlobalIdx !== -1 ? nextGlobalIdx : (state.currentIndex + 1) % TRACKS.length, true);
@@ -3274,12 +3265,12 @@
       if (activeAudioBackupTrackKey === trackKey) {
         if (state.isPlaying) setPlayingState(false);
         savePlayerSession(true);
-        showToast('File cadangan Cloudinary juga gagal dimuat.');
+        showToast('File cadangan Supabase juga gagal dimuat.');
         return;
       }
 
-      const backupUrl = track.cloudinaryAudioUrl;
-      if (!backupUrl || attemptedAudioBackupTrackKeys.has(trackKey)) {
+      const backupUrl = track.audioUrl;
+      if (!backupUrl || backupUrl === htmlAudioPlayer.src || attemptedAudioBackupTrackKeys.has(trackKey)) {
         if (state.isPlaying) setPlayingState(false);
         savePlayerSession(true);
         showToast('Lagu gagal dimuat dari server utama.');
@@ -3299,7 +3290,7 @@
       currentTimeLabel.textContent = formatTime(resumeAt);
       syncLyricsToTime(resumeAt);
       savePlayerSession(true);
-      showToast('Server utama gagal mengirim lagu. Beralih ke Cloudinary...');
+      showToast('Server utama gagal mengirim lagu. Beralih ke cadangan Supabase...');
 
       let restored = false;
       const restoreFromBackup = () => {
@@ -3323,14 +3314,14 @@
           const playPromise = htmlAudioPlayer.play();
           if (playPromise && typeof playPromise.then === 'function') {
             playPromise.then(() => {
-              if (switchToken === trackSwitchSeq) showToast('Lagu dilanjutkan dari Cloudinary.');
+              if (switchToken === trackSwitchSeq) showToast('Lagu dilanjutkan dari cadangan Supabase.');
             }).catch(() => {
               if (switchToken !== trackSwitchSeq) return;
               setPlayingState(false);
               showToast('Cadangan Cloudinary siap, tekan Play untuk melanjutkan.');
             });
           } else {
-            showToast('Lagu dilanjutkan dari Cloudinary.');
+            showToast('Lagu dilanjutkan dari cadangan Supabase.');
           }
         } else {
           htmlAudioPlayer.pause();
@@ -3373,16 +3364,26 @@
       seekSlider.value = state.currentTime;
       currentTimeLabel.textContent = formatTime(state.currentTime);
       syncLyricsToTime(state.currentTime);
+
+      // Pengaman tambahan jika browser/HP tidak mengirim event "ended"
+      // dengan normal saat aplikasi berada di latar belakang.
+      const duration = Number(htmlAudioPlayer.duration);
+      if (state.isPlaying && Number.isFinite(duration) && duration > 0 && audioNow >= duration - 0.2) {
+        advanceAfterAudioEnd();
+      }
       savePlayerSession(false);
     });
 
     let advancingAfterAudioEnd = false;
-    htmlAudioPlayer.addEventListener('ended', () => {
+    function advanceAfterAudioEnd() {
       if (!state.isPlaying || advancingAfterAudioEnd || !isRealAudioTrack(TRACKS[state.currentIndex])) return;
       advancingAfterAudioEnd = true;
       playNextTrack(true);
-      setTimeout(() => { advancingAfterAudioEnd = false; }, 1200);
-    });
+      // Kunci singkat mencegah event ended + timeupdate memajukan dua lagu sekaligus.
+      setTimeout(() => { advancingAfterAudioEnd = false; }, 2500);
+    }
+
+    htmlAudioPlayer.addEventListener('ended', advanceAfterAudioEnd);
 
     setInterval(() => {
       const nowMs = performance.now();
@@ -4352,12 +4353,15 @@
     let smoothVisLevels = new Array(32).fill(0.08);
     let freqData = new Uint8Array(64);
 
+    let visualizerDpr = 1;
     function resizeVisualizerCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.max(1, rect.width) * dpr;
-      canvas.height = Math.max(1, rect.height) * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // Batasi resolusi internal canvas di layar berdensitas tinggi untuk
+      // mengurangi beban GPU tanpa mengubah ukuran visualnya.
+      visualizerDpr = Math.min(1.5, window.devicePixelRatio || 1);
+      canvas.width = Math.max(1, Math.round(rect.width * visualizerDpr));
+      canvas.height = Math.max(1, Math.round(rect.height * visualizerDpr));
+      ctx.setTransform(visualizerDpr, 0, 0, visualizerDpr, 0, 0);
     }
 
     window.addEventListener('resize', () => {
@@ -4393,7 +4397,7 @@
 
     function drawVisualizer() {
       visualizerRafId = null;
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = visualizerDpr;
       const w = canvas.width / dpr;
       const h = canvas.height / dpr;
       ctx.clearRect(0, 0, w, h);
@@ -5798,31 +5802,54 @@
 
     document.getElementById('closeAdminPinBtn').addEventListener('click', closeAdminPinModal);
 
-    adminPinInput.addEventListener('input', () => {
-      adminPinError.classList.add('hidden');
-    });
+    let adminPinVerifyTimer = null;
+    let adminPinVerifyInFlight = false;
 
-    adminPinForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    async function verifyAdminPin() {
       const enteredPin = adminPinInput.value.trim();
-      if (!/^\d{4,6}$/.test(enteredPin)) { adminPinError.classList.remove('hidden'); return; }
-      const submitBtn = adminPinForm.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
+      if (adminPinVerifyInFlight || !/^\d{4,6}$/.test(enteredPin)) return;
+      adminPinVerifyInFlight = true;
+      adminPinInput.disabled = true;
       try {
         const response = await fetch(SUPABASE_URL + '/functions/v1/admin-pin', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY },
           body: JSON.stringify({ action: 'verify', pin: enteredPin })
         });
-        if (!response.ok) { adminPinError.classList.remove('hidden'); return; }
+        if (!response.ok) {
+          adminPinError.classList.remove('hidden');
+          adminPinInput.select();
+          return;
+        }
         state.adminPinCode = enteredPin;
         unlockAndOpenAdminPanel();
       } catch (err) {
         console.warn('Verifikasi PIN admin gagal:', err);
         showToast('Tidak bisa memeriksa PIN. Coba lagi.');
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        adminPinVerifyInFlight = false;
+        adminPinInput.disabled = false;
       }
+    }
+
+    adminPinInput.addEventListener('input', () => {
+      adminPinError.classList.add('hidden');
+      clearTimeout(adminPinVerifyTimer);
+      adminPinInput.value = adminPinInput.value.replace(/\D/g, '').slice(0, 6);
+      const enteredPin = adminPinInput.value.trim();
+      if (/^\d{4,6}$/.test(enteredPin)) {
+        // Jeda singkat memberi waktu mengetik PIN 6 digit tanpa lebih dulu
+        // mengirim verifikasi saat baru mencapai digit ke-4.
+        adminPinVerifyTimer = setTimeout(() => {
+          if (adminPinInput.value.trim() === enteredPin) verifyAdminPin();
+        }, 450);
+      }
+    });
+
+    adminPinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearTimeout(adminPinVerifyTimer);
+      verifyAdminPin();
     });
 
     sidebarAdminBtn.addEventListener('click', () => {
