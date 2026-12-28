@@ -602,6 +602,18 @@
       filter: blur(1.55px);
     }
 
+    .lyrics-viewport.manual-browsing .lyric-line {
+      color: rgba(245, 235, 255, 0.94);
+      opacity: 0.96;
+      filter: none;
+    }
+
+    .lyrics-viewport.manual-browsing .lyric-line.active {
+      color: #ffffff;
+      opacity: 1;
+      filter: none;
+    }
+
     .lyric-line.active {
       color: #ffffff;
       opacity: 1;
@@ -2956,7 +2968,54 @@
       lyricsHeaderCover.innerHTML = current ? generateCoverSVG(current) : '';
     }
 
+    let lyricsManualScrollTimer = null;
+    let lyricsTouchActive = false;
+
+    function beginLyricsManualScroll() {
+      if (lyricsManualScrollTimer) clearTimeout(lyricsManualScrollTimer);
+      lyricsViewport.classList.add('manual-browsing');
+    }
+
+    function resumeLyricsAutoFollow() {
+      if (lyricsManualScrollTimer) clearTimeout(lyricsManualScrollTimer);
+      if (lyricsTouchActive) return;
+      lyricsManualScrollTimer = setTimeout(() => {
+        lyricsViewport.classList.remove('manual-browsing');
+        delete lyricsViewport.dataset.hasSyncedActive;
+        syncLyricsToTime(state.currentTime || 0);
+        lyricsManualScrollTimer = null;
+      }, 2500);
+    }
+
+    lyricsViewport.addEventListener('touchstart', () => {
+      lyricsTouchActive = true;
+      beginLyricsManualScroll();
+    }, { passive: true });
+
+    lyricsViewport.addEventListener('touchmove', () => {
+      beginLyricsManualScroll();
+    }, { passive: true });
+
+    lyricsViewport.addEventListener('touchend', () => {
+      lyricsTouchActive = false;
+      resumeLyricsAutoFollow();
+    }, { passive: true });
+
+    lyricsViewport.addEventListener('touchcancel', () => {
+      lyricsTouchActive = false;
+      resumeLyricsAutoFollow();
+    }, { passive: true });
+
+    lyricsViewport.addEventListener('wheel', () => {
+      beginLyricsManualScroll();
+      resumeLyricsAutoFollow();
+    }, { passive: true });
+
     function renderLyrics(track) {
+      if (lyricsManualScrollTimer) clearTimeout(lyricsManualScrollTimer);
+      lyricsManualScrollTimer = null;
+      lyricsTouchActive = false;
+      lyricsViewport.classList.remove('manual-browsing');
       lyricsViewport.innerHTML = '';
       delete lyricsViewport.dataset.hasSyncedActive;
       const topPad = document.createElement('div');
@@ -3005,7 +3064,7 @@
         el.classList.toggle('future-active', idx > activeIdx + 1);
       });
 
-      if (activeChanged || !lyricsViewport.dataset.hasSyncedActive) {
+      if (!lyricsTouchActive && !lyricsViewport.classList.contains('manual-browsing') && (activeChanged || !lyricsViewport.dataset.hasSyncedActive)) {
         const activeLine = lyricsViewport.querySelector(`.lyric-line[data-lyric-idx="${activeIdx}"]`);
         if (activeLine) {
           const targetScroll = activeLine.offsetTop - (lyricsViewport.clientHeight / 2) + (activeLine.offsetHeight / 2);
