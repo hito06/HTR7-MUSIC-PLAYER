@@ -1839,7 +1839,6 @@
     let trackSwitchSeq = 0;
     let lastBgTickMs = performance.now();
     let wakeLockSentinel = null;
-    let isLoadingCommentsRequest = false;
     const preloadedAudioMap = new Map();
     const preloadAudioElement = new Audio();
     preloadAudioElement.preload = 'auto';
@@ -3457,30 +3456,18 @@
         return;
       }
 
-      const trackIdx = TRACKS.indexOf(track);
-      if (trackIdx !== -1 && trackIdx !== state.currentIndex) {
-        loadTrack(trackIdx, state.isPlaying);
-        if (state.playlistOpen) {
-          requestAnimationFrame(() => {
-            updatePlaylistMarquees();
-            scrollPlaylistToActive(false);
-          });
-        }
-      }
-
+      // Target komentar dipisahkan dari lagu yang sedang diputar.
+      commentTargetTrack = track;
       renderCommentsModal();
       commentModal.classList.remove('hidden');
       commentModal.classList.add('flex');
       if (triggerBtn && typeof triggerBtn.blur === 'function') triggerBtn.blur();
 
-      if (!isLoadingCommentsRequest) {
-        isLoadingCommentsRequest = true;
-        try {
-          await loadCommentsForTrackFromSupabase(track);
-          if (TRACKS[state.currentIndex] === track && isCommentModalOpen()) renderCommentsModal();
-        } finally {
-          isLoadingCommentsRequest = false;
-        }
+      try {
+        await loadCommentsForTrackFromSupabase(track);
+        if (commentTargetTrack === track && isCommentModalOpen()) renderCommentsModal();
+      } catch (err) {
+        console.warn('Gagal memuat komentar lagu:', err);
       }
     }
 
@@ -4828,7 +4815,7 @@
     ];
 
     function renderCommentsModal() {
-      const track = TRACKS[state.currentIndex];
+      const track = commentTargetTrack || TRACKS[state.currentIndex];
       if (!track) {
         commentModalSongTitle.textContent = 'Belum ada lagu';
         commentTotalNumber.textContent = '0 Hitotsu';
@@ -4891,6 +4878,7 @@
     function closeCommentModal() {
       commentModal.classList.add('hidden');
       commentModal.classList.remove('flex');
+      commentTargetTrack = null;
     }
 
     document.getElementById('closeCommentModalBtn').addEventListener('click', closeCommentModal);
@@ -4900,7 +4888,7 @@
 
     commentForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const track = TRACKS[state.currentIndex];
+      const track = commentTargetTrack || TRACKS[state.currentIndex];
       if (!track) {
         showToast('Belum ada lagu');
         return;
@@ -4922,8 +4910,10 @@
       };
       track.comments.push(localCommentObj);
       commentInput.value = '';
-      commentCount.textContent = String(track.comments.length);
-      if (TRACKS[state.currentIndex] === track) updateLyricsHeader(track);
+      if (TRACKS[state.currentIndex] === track) {
+        commentCount.textContent = String(track.comments.length);
+        updateLyricsHeader(track);
+      }
       renderCommentsModal();
       requestAnimationFrame(() => {
         commentsList.scrollTo({ top: commentsList.scrollHeight, behavior: 'smooth' });
@@ -4946,8 +4936,10 @@
           );
         } else {
           track.comments = track.comments.filter((item) => item !== localCommentObj);
-          commentCount.textContent = String(track.comments.length);
-          if (TRACKS[state.currentIndex] === track) updateLyricsHeader(track);
+          if (TRACKS[state.currentIndex] === track) {
+            commentCount.textContent = String(track.comments.length);
+            updateLyricsHeader(track);
+          }
           renderCommentsModal();
           renderPlaylistItems(false);
           renderAdminTrackList();
