@@ -3575,7 +3575,12 @@
         ...state.playNextQueue.map((track, index) => ({ track, type: 'next', index, label: 'Putar setelah lagu ini' })),
         ...state.queuedTracks.map((track, index) => ({ track, type: 'queue', index, label: 'Antrean berikutnya' }))
       ];
+      const currentTrack = TRACKS[state.currentIndex];
       popup.innerHTML = '<div class="px-2 py-1.5 border-b border-white/10 mb-1"><p class="text-[10px] uppercase tracking-wider text-rose-200 font-extrabold">Antrean Lagu</p></div>' +
+        (currentTrack ? '<div class="flex items-center gap-2 px-2 py-2 mb-1 rounded-xl bg-gradient-to-r from-rose-950/90 to-purple-950/75 border border-rose-400/45">' +
+          '<span class="text-[10px] text-rose-300 w-4 shrink-0">▶</span>' +
+          '<span class="min-w-0 flex-1"><span class="block truncate text-[11px] font-bold text-rose-200">' + escapeHtml(currentTrack.title || 'Untitled') + '</span><span class="block truncate text-[9px] text-purple-200/70">' + escapeHtml(currentTrack.artist || 'unknown') + ' · Sedang diputar</span></span>' +
+          '<span class="text-[9px] font-bold text-rose-300 shrink-0">PLAY</span></div>' : '') +
         (items.length ? items.map((item, order) => '<div class="flex items-center gap-2 px-2 py-2 rounded-xl hover:bg-white/5">' +
           '<span class="text-[10px] text-rose-300 w-4 shrink-0">' + (order + 1) + '.</span>' +
           '<span class="min-w-0 flex-1"><span class="block truncate text-[11px] font-bold text-white">' + escapeHtml(item.track.title || 'Untitled') + '</span><span class="block truncate text-[9px] text-purple-200/60">' + escapeHtml(item.track.artist || 'unknown') + ' · ' + item.label + '</span></span>' +
