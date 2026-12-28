@@ -1839,6 +1839,7 @@
     let trackSwitchSeq = 0;
     let lastBgTickMs = performance.now();
     let wakeLockSentinel = null;
+    let commentTargetTrack = null;
     const preloadedAudioMap = new Map();
     const preloadAudioElement = new Audio();
     preloadAudioElement.preload = 'auto';
