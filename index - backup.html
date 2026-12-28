@@ -1839,7 +1839,7 @@
     let trackSwitchSeq = 0;
     let lastBgTickMs = performance.now();
     let wakeLockSentinel = null;
-    let isLoadingCommentsRequest = false;
+    let commentTargetTrack = null;
     const preloadedAudioMap = new Map();
     const preloadAudioElement = new Audio();
     preloadAudioElement.preload = 'auto';
@@ -3457,30 +3457,18 @@
         return;
       }
 
-      const trackIdx = TRACKS.indexOf(track);
-      if (trackIdx !== -1 && trackIdx !== state.currentIndex) {
-        loadTrack(trackIdx, state.isPlaying);
-        if (state.playlistOpen) {
-          requestAnimationFrame(() => {
-            updatePlaylistMarquees();
-            scrollPlaylistToActive(false);
-          });
-        }
-      }
-
+      // Target komentar dipisahkan dari lagu yang sedang diputar.
+      commentTargetTrack = track;
       renderCommentsModal();
       commentModal.classList.remove('hidden');
       commentModal.classList.add('flex');
       if (triggerBtn && typeof triggerBtn.blur === 'function') triggerBtn.blur();
 
-      if (!isLoadingCommentsRequest) {
-        isLoadingCommentsRequest = true;
-        try {
-          await loadCommentsForTrackFromSupabase(track);
-          if (TRACKS[state.currentIndex] === track && isCommentModalOpen()) renderCommentsModal();
-        } finally {
-          isLoadingCommentsRequest = false;
-        }
+      try {
+        await loadCommentsForTrackFromSupabase(track);
+        if (commentTargetTrack === track && isCommentModalOpen()) renderCommentsModal();
+      } catch (err) {
+        console.warn('Gagal memuat komentar lagu:', err);
       }
     }
 
@@ -3587,7 +3575,12 @@
         ...state.playNextQueue.map((track, index) => ({ track, type: 'next', index, label: 'Putar setelah lagu ini' })),
         ...state.queuedTracks.map((track, index) => ({ track, type: 'queue', index, label: 'Antrean berikutnya' }))
       ];
+      const currentTrack = TRACKS[state.currentIndex];
       popup.innerHTML = '<div class="px-2 py-1.5 border-b border-white/10 mb-1"><p class="text-[10px] uppercase tracking-wider text-rose-200 font-extrabold">Antrean Lagu</p></div>' +
+        (currentTrack ? '<div class="flex items-center gap-2 px-2 py-2 mb-1 rounded-xl bg-gradient-to-r from-rose-950/90 to-purple-950/75 border border-rose-400/45">' +
+          '<span class="text-[10px] text-rose-300 w-4 shrink-0">▶</span>' +
+          '<span class="min-w-0 flex-1"><span class="block truncate text-[11px] font-bold text-rose-200">' + escapeHtml(currentTrack.title || 'Untitled') + '</span><span class="block truncate text-[9px] text-purple-200/70">' + escapeHtml(currentTrack.artist || 'unknown') + ' · Sedang diputar</span></span>' +
+          '<span class="text-[9px] font-bold text-rose-300 shrink-0">PLAY</span></div>' : '') +
         (items.length ? items.map((item, order) => '<div class="flex items-center gap-2 px-2 py-2 rounded-xl hover:bg-white/5">' +
           '<span class="text-[10px] text-rose-300 w-4 shrink-0">' + (order + 1) + '.</span>' +
           '<span class="min-w-0 flex-1"><span class="block truncate text-[11px] font-bold text-white">' + escapeHtml(item.track.title || 'Untitled') + '</span><span class="block truncate text-[9px] text-purple-200/60">' + escapeHtml(item.track.artist || 'unknown') + ' · ' + item.label + '</span></span>' +
@@ -3969,15 +3962,22 @@
       const activeItem = playlistItemsContainer.querySelector(`[data-track-index="${state.currentIndex}"]`);
       if (!activeItem) return;
 
-      if (state.currentIndex === 0) {
-        playlistItemsContainer.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
-        return;
-      }
-
+      const containerRect = playlistItemsContainer.getBoundingClientRect();
+      const itemRect = activeItem.getBoundingClientRect();
       const containerHeight = playlistItemsContainer.clientHeight;
-      const itemTop = activeItem.offsetTop;
+      if (!containerHeight) return;
+
+      // Hitung posisi item relatif terhadap area scroll, bukan offsetParent.
+      // Ini menjaga lagu aktif tetap utuh terlihat di dalam panel.
+      const itemTop = itemRect.top - containerRect.top + playlistItemsContainer.scrollTop;
       const itemHeight = activeItem.offsetHeight;
-      const targetScrollTop = Math.max(0, itemTop - (containerHeight / 2) + (itemHeight / 2));
+      const targetScrollTop = Math.max(
+        0,
+        Math.min(
+          playlistItemsContainer.scrollHeight - containerHeight,
+          itemTop - (containerHeight / 2) + (itemHeight / 2)
+        )
+      );
 
       playlistItemsContainer.scrollTo({
         top: targetScrollTop,
@@ -4828,7 +4828,7 @@
     ];
 
     function renderCommentsModal() {
-      const track = TRACKS[state.currentIndex];
+      const track = commentTargetTrack || TRACKS[state.currentIndex];
       if (!track) {
         commentModalSongTitle.textContent = 'Belum ada lagu';
         commentTotalNumber.textContent = '0 Hitotsu';
@@ -4891,6 +4891,7 @@
     function closeCommentModal() {
       commentModal.classList.add('hidden');
       commentModal.classList.remove('flex');
+      commentTargetTrack = null;
     }
 
     document.getElementById('closeCommentModalBtn').addEventListener('click', closeCommentModal);
@@ -4900,7 +4901,7 @@
 
     commentForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const track = TRACKS[state.currentIndex];
+      const track = commentTargetTrack || TRACKS[state.currentIndex];
       if (!track) {
         showToast('Belum ada lagu');
         return;
@@ -4922,8 +4923,10 @@
       };
       track.comments.push(localCommentObj);
       commentInput.value = '';
-      commentCount.textContent = String(track.comments.length);
-      if (TRACKS[state.currentIndex] === track) updateLyricsHeader(track);
+      if (TRACKS[state.currentIndex] === track) {
+        commentCount.textContent = String(track.comments.length);
+        updateLyricsHeader(track);
+      }
       renderCommentsModal();
       requestAnimationFrame(() => {
         commentsList.scrollTo({ top: commentsList.scrollHeight, behavior: 'smooth' });
@@ -4946,8 +4949,10 @@
           );
         } else {
           track.comments = track.comments.filter((item) => item !== localCommentObj);
-          commentCount.textContent = String(track.comments.length);
-          if (TRACKS[state.currentIndex] === track) updateLyricsHeader(track);
+          if (TRACKS[state.currentIndex] === track) {
+            commentCount.textContent = String(track.comments.length);
+            updateLyricsHeader(track);
+          }
           renderCommentsModal();
           renderPlaylistItems(false);
           renderAdminTrackList();
@@ -6980,9 +6985,14 @@ renderAdminTrackList(true);
       initMediaSessionHandlers();
       drawVisualizer();
 
-      await checkServerConnection(false);
-      await loadAdminPinFromSupabase();
-      await loadTracksFromSupabase({ isBackgroundPoll: false });
+      // Mulai siapkan lagu sedini mungkin. Cache lokal langsung dipakai
+      // sebelum menunggu pemeriksaan server dan pengaturan admin selesai.
+      const tracksLoadPromise = loadTracksFromSupabase({ isBackgroundPoll: false });
+      await Promise.all([
+        checkServerConnection(false),
+        loadAdminPinFromSupabase(),
+        tracksLoadPromise
+      ]);
       restorePlayerSession();
       setupSupabaseRealtime();
 
