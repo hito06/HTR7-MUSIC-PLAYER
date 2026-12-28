@@ -3957,15 +3957,22 @@
       const activeItem = playlistItemsContainer.querySelector(`[data-track-index="${state.currentIndex}"]`);
       if (!activeItem) return;
 
-      if (state.currentIndex === 0) {
-        playlistItemsContainer.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
-        return;
-      }
-
+      const containerRect = playlistItemsContainer.getBoundingClientRect();
+      const itemRect = activeItem.getBoundingClientRect();
       const containerHeight = playlistItemsContainer.clientHeight;
-      const itemTop = activeItem.offsetTop;
+      if (!containerHeight) return;
+
+      // Hitung posisi item relatif terhadap area scroll, bukan offsetParent.
+      // Ini menjaga lagu aktif tetap utuh terlihat di dalam panel.
+      const itemTop = itemRect.top - containerRect.top + playlistItemsContainer.scrollTop;
       const itemHeight = activeItem.offsetHeight;
-      const targetScrollTop = Math.max(0, itemTop - (containerHeight / 2) + (itemHeight / 2));
+      const targetScrollTop = Math.max(
+        0,
+        Math.min(
+          playlistItemsContainer.scrollHeight - containerHeight,
+          itemTop - (containerHeight / 2) + (itemHeight / 2)
+        )
+      );
 
       playlistItemsContainer.scrollTo({
         top: targetScrollTop,
